@@ -112,7 +112,7 @@
     "id": "s5b-07", "scenario": "S5", "domain": "D3", "task": "3.2", "type": "single", "select": 1,
     "stem": "Your team has an /analyze-deps skill that scans the whole repository and prints several thousand lines of dependency details. After developers run it, the main conversation is full of that output and later answers about their feature work get worse. What should you configure?",
     "options": [
-      "Add an allowed-tools list to the skill so it can only use read operations while it scans the repository",
+      "Add an allowed-tools list naming only read operations to the skill while it scans the repository",
       "Move the skill's instructions into the root CLAUDE.md so they load once at session start and apply consistently",
       "Set context: fork in the skill's frontmatter so it runs in an isolated sub-agent context",
       "Add an argument-hint to the skill so developers are prompted to pass in a narrower directory to scan"
@@ -120,7 +120,7 @@
     "correct": [2],
     "explanation": "The problem is verbose output landing in the main conversation. context: fork runs the skill in an isolated context, so the main session stays clean. Only the result comes back.",
     "whyWrong": {
-      "0": "allowed-tools scopes which tools the skill uses. It does not keep its output out of the main conversation.",
+      "0": "allowed-tools is about which tools the skill uses. It does not keep its output out of the main conversation.",
       "1": "CLAUDE.md is always loaded, so this adds context instead of removing it. It also turns an on-demand task into a standing instruction.",
       "3": "A hint only prompts for a parameter. A narrower scan may help, but the output would still pollute the session."
     },
@@ -128,7 +128,7 @@
   },
   {
     "id": "s5b-08", "scenario": "S5", "domain": "D3", "task": "3.2", "type": "single", "select": 1,
-    "stem": "You are writing a skill that generates test files from a spec. In a trial run it also executed shell commands and edited source files that were not tests. You want the skill limited to writing files. What is the best approach?",
+    "stem": "You are writing a skill that generates test files from a spec. In a trial run it also executed shell commands and edited source files that were not tests. You want the skill itself to declare which tools it is meant to use, instead of relying on a prose request. What is the best approach?",
     "options": [
       "Scope the skill's allowed-tools frontmatter to list only the file-writing tools and nothing else",
       "Add a sentence in the skill body telling Claude never to run shell commands or edit files other than tests",
@@ -136,11 +136,11 @@
       "Move the skill from .claude/skills/ to ~/.claude/skills/ so that it runs with narrower permissions"
     ],
     "correct": [0],
-    "explanation": "allowed-tools in the skill frontmatter scopes which tools the skill is granted while it runs. Listing only file writing steers it away from the destructive options. This is configuration, not a request in prose.",
+    "explanation": "allowed-tools in the skill frontmatter is the mechanism for declaring which tools a skill is meant to use. Listing only file writing puts the intended tool set in configuration, not in a prose request. In current Claude Code, allowed-tools pre-approves the listed tools rather than blocking others.",
     "whyWrong": {
-      "1": "This is a prompt-only fix. Claude may still follow it most of the time, but nothing enforces it.",
-      "2": "Forking isolates the conversation context. It does not change which tools the skill may use or which files it can touch.",
-      "3": "The folder decides who can see the skill, not what tools it can use."
+      "1": "This is a prose request. Claude may still follow it most of the time, but the skill itself declares nothing.",
+      "2": "Forking isolates the conversation context. It does not declare which tools the skill uses.",
+      "3": "The folder decides who can see the skill, not which tools it declares."
     },
     "source": "original"
   },
@@ -358,7 +358,7 @@
     "whyWrong": {
       "0": "More retries cannot create information that is not in the input.",
       "2": "Saying it is mandatory pushes Claude to invent a value. That is worse than a null.",
-      "3": "The description is already part of the request. It does not contain the team name."
+      "3": "The description holds no team name, so sending it again changes nothing. The name lives only in the wiki, which the job never sees."
     },
     "source": "original"
   },
