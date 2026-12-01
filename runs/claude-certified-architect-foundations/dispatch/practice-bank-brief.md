@@ -82,3 +82,13 @@ The file must be valid JSON (no comments, no trailing commas).
 - Write to the exact path you are given. Read the file back after writing; earlier rounds lost edits because a
   write failed silently. Then report, from that re-read: item count, counts per domain, per task statement,
   multi-response count, and correct-index distribution (should be roughly even across 0–3).
+
+## Amendment 1 (2026-12-01) — answer length must not give the answer away
+Round-1 output showed the correct option was the longest one in ~78% of single-answer items across the bank
+(random would be 25%), which trains "pick the longest" instead of reasoning. Measurable rule, now checked by
+`practice-app/validate_bank.py`:
+- Per file, among single-answer items, the correct option is the strictly longest in **at most 10 of them**
+  (in the guide's own §9 samples, items with `"source": "exam-guide"` are exempt and not counted).
+- Per file, the average ratio (correct length ÷ mean distractor length) is **at most 1.15**.
+- Fix by making distractors as specific and complete as the key (same level of concrete detail, a plausible
+  reason clause), or by tightening the key. Never change which option is correct, never weaken the idea tested.
