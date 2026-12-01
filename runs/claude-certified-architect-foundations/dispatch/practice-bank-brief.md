@@ -94,3 +94,14 @@ Round-1 output showed the correct option was the longest one in ~78% of single-a
   reason clause), or by tightening the key. Never change which option is correct, never weaken the idea tested.
 - Symmetric limit (added same day, so an over-correction doesn't create the opposite tell): the correct option is
   strictly **shortest** in at most 10 single items per file, and the average ratio is **at least 0.85**.
+
+## Amendment 2 (2026-12-01) — when the exam guide and the current product docs disagree
+The bank prepares for the exam, which is written against the guide. Rule:
+- Phrase the item and key it the way the guide's task statement does, but word it so it is not false per the docs
+  (avoid absolutes like "actually loaded" that the docs contradict).
+- Do not put the guide's answer and the docs' answer in the same option set as competitors.
+- Add one plain sentence to the explanation giving the docs nuance.
+Known case: guide 3.1 says `/memory` verifies which memory files are loaded; the docs say `/memory` lists and
+edits memory files and `/context` shows what actually loaded. Items key `/memory` with guide-faithful wording
+("check which memory files are in use / where they are"), never offer `/context` as an option, and note
+`/context` in the explanation.

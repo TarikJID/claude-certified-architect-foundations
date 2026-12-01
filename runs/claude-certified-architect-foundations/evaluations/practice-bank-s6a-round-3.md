@@ -1,0 +1,75 @@
+# Evaluation — practice bank s6-a fact-check — round 3
+
+- Output evaluated: /home/user/claude-certified-architect-foundations/practice-app/questions/s6-a.json (30 items, scenario S6)
+- Checklist: /home/user/claude-certified-architect-foundations/runs/claude-certified-architect-foundations/dispatch/practice-bank-factcheck-checklist.md
+- Source of truth used:
+  - research/agentic-architecture-orchestration.md (D1), tool-design-mcp-integration.md (D2), prompt-engineering-structured-output.md (D4), context-management-reliability.md (D5), all under runs/claude-certified-architect-foundations/research/. All four were read in full.
+  - Official docs fetched: https://platform.claude.com/docs/en/build-with-claude/batch-processing and https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools
+  - Earlier verdicts read: practice-bank-s6a-round-1.md, practice-bank-s6a-round-2.md
+- Repeat round: yes
+- Verdict: REWORK
+
+## Summary
+
+- Product-detail items: 13 (01, 02, 03, 06, 07, 10, 14, 17, 18, 19, 20, 21, 22).
+- Judgement items: 17 (04, 05, 08, 09, 11, 12, 13, 15, 16, 23, 24, 25, 26, 27, 28, 29, 30).
+- Results: OK 29, WRONG 0, UNVERIFIABLE 0, AMBIGUOUS 1.
+- Non-OK item: s6a-07 (AMBIGUOUS).
+- Rounds 1-2 had not opened the research files. Round 3 found one new defect that they missed (s6a-07). Round 2 saw s6a-07's option 2 and called it borderline, but it did not test it against the guide's own 1.4 principle. See the note on s6a-07.
+
+## Per-item table
+
+| id | type | claim(s) checked | source(s) used | result | note |
+|----|------|------------------|----------------|--------|------|
+| s6a-01 | product-detail | Loop continues on stop_reason "tool_use" and ends on "end_turn". Text beside a tool_use block is not a stop signal. Caps and phrase-scanning are anti-patterns. | D1 "Agentic Loop Lifecycle" and "Termination Anti-Patterns" (text-alongside-tool_use example). Docs define-tools "Model responses with tools" (text before tool_use). | OK | Distractors 0, 1 and 3 match anti-patterns 3, 2 and 1 exactly. |
+| s6a-02 | product-detail | Subagents start with isolated context and only know their prompt. "Task" in allowedTools lets a coordinator spawn subagents. Invocations share no memory. | D1 "Subagent Context Isolation", "Task/Agent Tool and allowedTools", "Explicit Context Passing" | OK | The "Task" vs "Agent" naming is covered in the research. whyWrong 1 is accurate. |
+| s6a-03 | product-detail | A PostToolUse hook rewrites tool results before the model sees them. This is deterministic, and prompts and few-shot only raise odds. | D1 "PostToolUse Hooks for Tool Result Transformation" (Unix and ISO timestamp example). D1 "Programmatic Enforcement vs Prompt-Based Guidance". | OK | Distractor 2 (second model call) is not deterministic, which is accurate. |
+| s6a-04 | judgement | The model selects tools from descriptions. Identical descriptions cause misrouting. Rewriting them is the proportionate first step. | D2 "Tool description as primary signal" and "ambiguity/overlap". Docs define-tools: descriptions are "by far the most important factor". | OK | Docs also recommend consolidating tools, so distractor 0 (merge) is not absurd. The stem asks for the "first step", and the whyWrong effort argument holds. Distractor 3 (few-shot) is a weaker, not equal, fix. |
+| s6a-05 | judgement | A keyword in the system prompt can create unintended tool links. The fix is to review the prompt and put the boundary in the tool description. | D2 "System prompt keyword sensitivity" (2.1-K4/S4) | OK | Forcing the tool (distractor 3) is clearly wrong. |
+| s6a-06 | product-detail | tool_choice "any" guarantees a tool call and lets the model pick the tool. "auto" allows text. Forcing one tool misroutes. | D4 "tool_choice any for guaranteed extraction when schema unknown". D2 "tool_choice configuration". Docs define-tools (four options). | OK | Caveat, which does not change the result: current docs say any/tool return a 400 on some newest models (Sonnet 5.5, Opus 5.5 and others) and on manual extended thinking. The item's claim is correct as a general mechanism and matches the exam guide. |
+| s6a-07 | product-detail | A forced tool_choice {"type":"tool","name":...} on turn 1 guarantees order. "any" does not choose which tool. Prompt emphasis is not a guarantee. Option 2 holds back enrichment tools until a separate service confirms the metadata step. | D4 "Forced tool selection for step ordering". D2 "tool_choice configuration". D1 "Programmatic Prerequisite Gates" (1.4-S1). Docs define-tools. | AMBIGUOUS | Keyed option 3 is correct. Distractor 2 is not clearly wrong. Withholding downstream tools until a code-level check passes is a programmatic prerequisite gate. D1 presents that as the deterministic way to guarantee ordering, so it also satisfies the stem's "guarantees the order". The only counter-argument is proportionality ("extra infrastructure"), which is not a factual defect. The stem says "which approach guarantees the order", and two options qualify. See the note below. |
+| s6a-08 | judgement | Scope the agent to 4-5 role tools. Ranking, examples and "any" do not shrink the choice. | D2 "Tool-set size and selection reliability" (4-5 vs 18). "Tool misuse outside specialization". | OK | The "any" distractor fact is correct (forces a call, does not select). |
+| s6a-09 | judgement | [1,3] Remove web_search from the subagent. Add a narrow verify tool for the frequent need. Route complex cases through the coordinator. "auto" is already the freedom that allows search. | D2 "Scoped tool access with limited cross-role tools" (2.3-S2/S3) and "Tool misuse outside specialization" | OK | Exactly two defensible options. Distractor 0 (prompt-only restriction) is probabilistic. |
+| s6a-10 | product-detail | Grep searches file contents. Glob matches paths and names only. Grep-then-Read is the exploration strategy. | D2 "Grep for content search", "Glob for file path pattern matching", "Incremental codebase exploration (Grep-then-Read)" | OK | The Glob pattern **/*vendor_name* is valid and matches names only, as whyWrong 0 says. |
+| s6a-11 | judgement | Specific categorical criteria beat "high-confidence" filtering language. Self-reported confidence is not calibrated. | D4 "Explicit criteria over vague instructions" and "Limits of confidence-based filtering language" | OK | Keyed option 0 gives explicit report/skip categories. Distractors 1 and 2 are the confidence-language anti-pattern. |
+| s6a-12 | judgement | Severity labels need explicit criteria plus a concrete example per level. | D4 "Explicit severity criteria with concrete code examples" | OK | The "ask for consistency" distractor is a vague instruction. |
+| s6a-13 | judgement | A high false-positive category erodes trust in the whole system. Temporarily disable that category and keep the accurate ones. | D4 "False positive rate and developer trust" | OK | Distractor 3 (disable all) discards accurate flags, so it is wrong. |
+| s6a-14 | product-detail | Tool use with an input_schema is the most reliable way to get schema-compliant output. It removes free-text JSON syntax errors. Read from the tool_use input. | D4 "Tool use with JSON schemas for guaranteed structured output". Docs define-tools (strict tool use guarantees schema-valid inputs). | OK | The item claims only syntax reliability. |
+| s6a-15 | judgement | A required field forces fabrication. Make it optional or nullable. | D4 "Optional/nullable fields prevent fabrication" (4.3-S4) | OK | Distractor 1 (prompt only) leaves the schema pressure in place. |
+| s6a-16 | judgement | Add "other" plus a detail string and an "unclear" value to the enum. | D4 "Schema design: enum + other pattern" (4.3-S5) | OK | Free text and forcing the nearest value are clearly worse. |
+| s6a-17 | product-detail | [0,2] Strict schemas fix syntax, not semantics. calculated_total vs stated_total and a code-level sum check catch semantic errors. Forcing tool_choice or adding a repair step does not help. | D4 "Semantic vs syntax errors" and "Self-correction validation flows (calculated vs stated)" (4.4-S4, 4.4-K4) | OK | Exactly two defensible options. |
+| s6a-18 | product-detail | Format normalization rules sit alongside a strict schema. tool_choice controls whether a tool is called, not value formatting. | D4 "Format normalization rules alongside strict schemas" (ISO 8601 example). Docs define-tools. | OK | E.164 is a real standard. Distractor 3 is accurate. |
+| s6a-19 | product-detail | Batch gives a 50% discount and takes up to 24h with no latency SLA. Batch suits non-blocking work and synchronous suits blocking work. | D4 "Message Batches API fundamentals" and "Batch-appropriate workloads". Docs batch-processing (50%, 24h expiry, most batches under 1h). | OK | The options are built around the 50% and 24h figures. All match. |
+| s6a-20 | product-detail | Worst case is submission interval plus 24h. 4+24=28 meets 30. 8+24=32, 12+24=36 and 24+24=48 do not. | D4 "Calculating batch submission frequency against an SLA". Docs batch-processing (24h window). | OK | Research gives interval <= N-24 = 6h, so 4h is the only offered option that qualifies. The arithmetic in whyWrong is correct. |
+| s6a-21 | product-detail | custom_id matches results to requests. Only errored and expired requests are resubmitted, with a fix such as chunking. | D4 "custom_id request/response correlation" (40 of 10,000 chunked example). Docs batch-processing (custom_id field). | OK | 5,000 - 100 = 4,900 in whyWrong 1 is correct. |
+| s6a-22 | product-detail | [0,3] custom_id correlates responses. A batch request cannot run a client tool and receive its result mid-request. There is no 1-hour guarantee. A blocking check needs the synchronous API. | D4 "Batch API's lack of mid-request multi-turn tool calling" and "custom_id". Docs batch-processing (24h expiry, no guarantee, tool use supported but each request independent). | OK | Exactly two defensible options. Docs allow tool use in batches, but a client tool result cannot be fed back inside one request. Option 3's wording matches that. |
+| s6a-23 | judgement | Models handle the start and end of long inputs better than the middle. Put key findings first and use explicit section headers. | D5 "Context rot and lost in the middle" and "Positional structuring" (5.1-S4) | OK | Repeating the input (distractor 3) does not organise it. |
+| s6a-24 | judgement | Summarisation blurs exact numbers and dates. Keep a persistent case-facts block outside the summarised history. | D5 "Progressive summarization risk" and "Persistent case facts block" (5.1-S1) | OK | Distractors are clearly weaker. |
+| s6a-25 | judgement | Trim verbose tool results to the relevant fields before they enter the context. | D5 "Tool-result context bloat" and "Tool-result clearing / trimming" (40 fields to 5). Docs define-tools (return only high-signal fields). | OK | The "ignore fields in the prompt" distractor still consumes context, as stated. |
+| s6a-26 | judgement | Distinguish an access failure from a valid empty result. Return a structured error (failure type, attempt, partial results). | D5 "Distinguishing access failures from valid empty results", "Structured error context", and "Anti-patterns: silent suppression and full-workflow termination" | OK | Matches 5.3-K1/K2/K4. |
+| s6a-27 | judgement | [2,4] Coverage annotations mark gaps. The failing subagent reports attempted work, partial results and alternatives. Waiting forever, silent omission and presenting estimates as measured are wrong. | D5 "Coverage annotations in synthesis output" (5.3-S4), "Local recovery before propagation" (5.3-S3), "Structured error context" | OK | Exactly two defensible options. |
+| s6a-28 | judgement | An aggregate accuracy figure masks segment-level failures. Validate by document type and field before reducing review. | D5 "Aggregate accuracy metrics masking segment-level failures" and "Validating accuracy by segment" (5.5-K1/K4). D4 "Self-review limitations" (distractor 2). | OK | Distractor 3 (bigger test set) still hides segments. |
+| s6a-29 | judgement | A stratified random sample of auto-approved extractions measures error rates and catches new failure patterns. | D5 "Stratified random sampling for error-rate measurement" (5.5-K2/S1) | OK | Distractor 3 (latest 50) is neither random nor stratified. |
+| s6a-30 | judgement | Field-level confidence calibrated on a labeled set. Route low-confidence or contradictory records to people. Random sampling is for measurement, not routing. | D5 "Field-level confidence scores calibrated against labeled validation sets" and "Confidence- and ambiguity-based routing" (5.5-S4) | OK | 300 of 2,000 is 15%, which fits distractor 2's arithmetic. |
+
+## Note on s6a-07 (the only non-OK item)
+
+- Stem: "Which approach guarantees the order?"
+- Keyed option 3: force extract_metadata via tool_choice on the first request.
+- Distractor 2: "Hold back the enrichment tools until a separate service call has confirmed that the metadata step finished."
+- D1 "Programmatic Prerequisite Gates" (1.4-S1) describes this pattern as a deterministic gate that blocks downstream tool calls until a required earlier step has completed. Under the guide's own principle, option 2 also guarantees ordering.
+- whyWrong 2 rejects it as "extra infrastructure". That is an effort argument, not a correctness one. The stem asks for a guarantee, so two options are defensible.
+- Round 2 called this "borderline, not a defect". Round 3 does not accept that, because the checklist item 4 requires that no distractor is equally defensible.
+- Rework would need to change the stem or option 2, for example by asking for the simplest approach or the request-level setting. The evaluator does not choose the fix.
+
+## Persisting issues
+
+None carried over. Round 1 raised the length giveaway and the 26/27 duplicate, and round 2 closed both. This round's finding (s6a-07) was first seen as a "borderline" comment in round 2 and was not raised as a defect then, so it is new.
+
+## Not checked
+
+- Docs pages beyond batch-processing and define-tools were not fetched. They were not needed, because the research files cite them for the other claims.
+- Lines 150 onward of the batch-processing page (result retrieval formats, custom_id ordering text) were not read. The result-ordering and errored/expired claims were confirmed from the D4 research file only.
+- Hooks, allowedTools naming, MCP, session and Claude Code tool claims (s6a-02, 03, 10) were verified from research files only. Their code.claude.com pages were not re-fetched.
+- exam-guide-v1.1.txt was not re-opened this round, because the research files quote it line by line.
+- Caveat for the orchestrator on s6a-06, 07, 08 and 18: current platform docs say tool_choice "any" and "tool" are rejected on some newest models and with manual extended thinking. The items state the general mechanism, which matches the exam guide, so I did not mark them WRONG. The orchestrator may want to decide whether that matters for this bank.
