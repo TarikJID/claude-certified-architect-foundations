@@ -1,0 +1,696 @@
+[
+  {
+    "id": "s4b-01",
+    "scenario": "S4",
+    "domain": "D1",
+    "task": "1.2",
+    "type": "single",
+    "select": 1,
+    "stem": "A coordinator in your codebase-exploration tool first maps the repository, then spawns a subagent with the prompt 'Find every caller of the legacy PaymentGateway class.' The subagent keeps searching directories that do not exist and returns vague results. The coordinator had already learned that the code lives under /services and that the class was renamed in 2022, but the subagent never saw that. What is the most effective fix?",
+    "options": [
+      "Configure the subagent to read the coordinator's conversation history automatically before it starts searching.",
+      "Put the coordinator's findings, the /services layout and the 2022 rename, directly into the subagent's prompt.",
+      "Give the subagent the coordinator's full tool set so it can rediscover the layout on its own.",
+      "Spawn the subagent in the same turn as the mapping step so both run with identical context."
+    ],
+    "correct": [1],
+    "explanation": "Subagents have isolated context. They do not inherit what the coordinator learned. The coordinator must pass the needed findings in the subagent's prompt.",
+    "whyWrong": {
+      "0": "Subagents do not automatically inherit the coordinator's history. This feature does not exist.",
+      "2": "More tools do not give the subagent the facts it is missing. It would repeat discovery work and risk misusing tools.",
+      "3": "Spawning in the same turn does not share context. The subagent still starts with only its own prompt."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-02",
+    "scenario": "S4",
+    "domain": "D1",
+    "task": "1.2",
+    "type": "single",
+    "select": 1,
+    "stem": "Your developer-assistant coordinator always runs the same three subagents (repo mapper, dependency analyzer, doc writer) for every request. A question like 'Which file loads the config?' takes four minutes and costs as much as a full architecture report. What should you change?",
+    "options": [
+      "Add a line to each subagent's prompt telling it to finish quickly whenever the question looks simple.",
+      "Cache the outputs of all three subagents and replay them for any later question about the same repository.",
+      "Have the coordinator analyze each query's complexity and invoke only the subagents that query needs.",
+      "Merge the three subagents into one agent so there is no routing step left to waste time."
+    ],
+    "correct": [2],
+    "explanation": "The coordinator should decide which subagents to call based on the query. A simple question needs only a simple search. A full pipeline every time is wasteful.",
+    "whyWrong": {
+      "0": "The subagents still all run and still cost money. The waste is in always invoking them.",
+      "1": "Cached output may be stale. It also does not fix the habit of running everything for every question.",
+      "3": "Merging removes the coordinator's ability to pick a path. The one big agent would still do all the work."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-03",
+    "scenario": "S4",
+    "domain": "D1",
+    "task": "1.2",
+    "type": "single",
+    "select": 1,
+    "stem": "Engineers ask your agent to explain the legacy billing system. The coordinator turns this into one subtask, 'document the invoice module'. The final report is accurate but omits tax calculation and the nightly reconciliation jobs, which the team knows exist. Each subagent did exactly what it was asked. What is the most effective first step?",
+    "options": [
+      "Raise each subagent's context budget so it reads more files inside the invoice module.",
+      "Add a final proofreading subagent that checks the report for missing sections.",
+      "Switch the coordinator to a larger model so its decomposition contains more detail.",
+      "Revise the coordinator's decomposition so subtasks cover the whole billing system, then check for coverage gaps."
+    ],
+    "correct": [3],
+    "explanation": "The root cause is a decomposition that was too narrow. The subagents worked well on the small task they got. Fix how the coordinator splits the topic.",
+    "whyWrong": {
+      "0": "The subagent already covered its module. Reading more of the same module does not reach the missing areas.",
+      "1": "A proofreader sees only the report. It cannot know which parts of the system were never assigned.",
+      "2": "A bigger model is a heavy change and does not address the narrow task split itself."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-04",
+    "scenario": "S4",
+    "domain": "D1",
+    "task": "1.4",
+    "type": "single",
+    "select": 1,
+    "stem": "Your boilerplate agent has an MCP tool apply_migration. Team policy says the agent must call validate_schema on a migration first. The system prompt states this in bold, yet audit logs show 6% of runs skip validation and apply an unchecked migration. Which change most reliably fixes this?",
+    "options": [
+      "Add a programmatic gate that rejects apply_migration calls until validate_schema has succeeded for that migration.",
+      "Move the instruction to the top of the system prompt and repeat it again at the very end.",
+      "Add five few-shot examples in which validate_schema always comes before apply_migration.",
+      "Require the agent to state in its reply that it validated the schema before it applies the migration."
+    ],
+    "correct": [0],
+    "explanation": "When an order of steps must always hold, enforce it in code. Prompts and examples only make the right order more likely. A gate blocks the wrong order every time.",
+    "whyWrong": {
+      "1": "Repeating the rule is still a prompt. Prompt rules have a non-zero failure rate.",
+      "2": "Few-shot examples shape behavior but do not guarantee it. A 6% skip rate is a risk you can remove.",
+      "3": "The agent can claim it validated without doing so. A statement is not a check."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-05",
+    "scenario": "S4",
+    "domain": "D1",
+    "task": "1.4",
+    "type": "single",
+    "select": 1,
+    "stem": "Your refactoring agent stops after finding that the target module depends on a generated file it is not allowed to edit. It escalates to a human engineer, who has no access to the agent's transcript. Which handoff is most effective?",
+    "options": [
+      "Paste the entire 300-message transcript into the ticket so nothing is lost.",
+      "Send a one-line message saying the refactor is blocked and a human is needed.",
+      "Send a structured summary with the module, the root cause of the block, the files already changed, and a recommended next action.",
+      "Ask the agent to retry the refactor three more times before it escalates at all."
+    ],
+    "correct": [2],
+    "explanation": "A human who cannot see the transcript needs the key facts in one place. Root cause, work done, and a recommended action let them act quickly.",
+    "whyWrong": {
+      "0": "A huge transcript buries the facts. The engineer must dig through it to find the cause.",
+      "1": "A one-line note leaves out the cause and the work done. The engineer has to start over.",
+      "3": "The agent already hit a real limit. More retries waste time and cannot remove a permission block."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-06",
+    "scenario": "S4",
+    "domain": "D1",
+    "task": "1.4",
+    "type": "multi",
+    "select": 2,
+    "stem": "A cleanup agent can call an MCP tool delete_feature_flag and can run Bash commands. Prompt instructions say to check usages first and never run destructive commands, but a few runs have ignored them. Which two changes give deterministic guarantees? (Select two.)",
+    "options": [
+      "Reject delete_feature_flag calls in code unless a usage scan for that flag has already returned zero references.",
+      "Add a bold warning and three examples of correct usage checks before deletion.",
+      "Ask the agent to rate its confidence from 1 to 10 and stop when it is below 8.",
+      "Intercept outgoing Bash calls with a hook that blocks destructive patterns and redirects to human approval.",
+      "Add an instruction asking the agent to re-read its rules before every tool call."
+    ],
+    "correct": [0, 3],
+    "explanation": "A code gate and a call-interception hook run every time. They do not depend on the model remembering a rule. Prompt text and self-checks can still fail.",
+    "whyWrong": {
+      "1": "Warnings and examples are probabilistic. They lower the failure rate but do not remove it.",
+      "2": "Self-reported confidence is poorly calibrated. The agent can be confident and wrong.",
+      "4": "Asking the agent to re-read rules is still a prompt. It may be ignored like the first one."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-07",
+    "scenario": "S4",
+    "domain": "D1",
+    "task": "1.6",
+    "type": "single",
+    "select": 1,
+    "stem": "You ask your agent to 'add comprehensive tests' to an undocumented 400-file legacy codebase. A first attempt that wrote tests directory by directory in alphabetical order spent most of its effort on dead code and missed the payment logic. Which approach is most effective?",
+    "options": [
+      "Chain a fixed pipeline: generate tests per directory in alphabetical order, then run a coverage report.",
+      "Map the structure first, identify high-impact areas, then build a prioritized plan that adapts as dependencies are found.",
+      "Ask for tests for all 400 files in one pass and review the failures afterward.",
+      "Write the full test plan by hand from team memory and instruct the agent to follow it exactly."
+    ],
+    "correct": [1],
+    "explanation": "Open-ended work needs adaptive decomposition. Map first, rank by impact, and update the plan as you learn. A fixed order cannot react to what the agent finds.",
+    "whyWrong": {
+      "0": "A fixed pipeline repeats the same problem. It cannot move toward the high-impact code.",
+      "2": "One huge pass has no priorities and overloads the context. Quality will drop.",
+      "3": "A hand-written plan is slow. It also cannot adapt to dependencies the team did not remember."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-08",
+    "scenario": "S4",
+    "domain": "D1",
+    "task": "1.6",
+    "type": "single",
+    "select": 1,
+    "stem": "Your pre-commit review agent reads a 14-file change in one pass. Feedback is inconsistent: it flags a pattern as an issue in one file and accepts it in another. It also misses that a producer in one file returns a type the consumer in another file does not expect. What restructuring most directly fixes this?",
+    "options": [
+      "Tell the agent to be more thorough and to re-read each file twice.",
+      "Run the same single-pass review three times and keep only findings that appear in every run.",
+      "Trim CLAUDE.md so all 14 files fit more comfortably in the context window.",
+      "Review each file in its own pass for local issues, then run a separate cross-file integration pass."
+    ],
+    "correct": [3],
+    "explanation": "One big pass spreads attention thin. Per-file passes give consistent local feedback. A separate integration pass is where cross-file problems get checked.",
+    "whyWrong": {
+      "0": "Asking for more thoroughness does not change how attention is spread over 14 files.",
+      "1": "Repeating the same flawed pass gives the same blind spots. Agreement between runs does not add cross-file checking.",
+      "2": "The files already fit. The issue is attention dilution, not running out of space."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-09",
+    "scenario": "S4",
+    "domain": "D1",
+    "task": "1.6",
+    "type": "single",
+    "select": 1,
+    "stem": "Your tool scaffolds every new internal microservice the same way: generate the skeleton, add the shared CI config, then write a README that describes both. The steps and their order never change. Which decomposition pattern fits best?",
+    "options": [
+      "A fixed sequential pipeline (prompt chain) with one step for each output.",
+      "A coordinator that invents new subtasks from intermediate findings for each service.",
+      "A single open-ended prompt asking the agent to work out what a service needs.",
+      "Parallel subagents that each write one artifact without seeing the others."
+    ],
+    "correct": [0],
+    "explanation": "The work is predictable and each step builds on the last. Prompt chaining suits this. Dynamic planning adds cost and variation that the task does not need.",
+    "whyWrong": {
+      "1": "Dynamic decomposition suits open-ended work. This task has fixed steps.",
+      "2": "An open prompt gives inconsistent services. The team wants the same shape each time.",
+      "3": "The README must describe the skeleton and CI config. Parallel writers cannot see them."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-10",
+    "scenario": "S4",
+    "domain": "D2",
+    "task": "2.2",
+    "type": "single",
+    "select": 1,
+    "stem": "Your MCP tool search_symbols returns {\"error\": \"Operation failed\"} for timeouts, malformed regexes and revoked tokens alike. The agent retries every failure the same way and wastes minutes on calls that can never succeed. What is the most effective fix?",
+    "options": [
+      "Add a system prompt rule telling the agent to give up after two failures of any kind.",
+      "Raise the tool's timeout so fewer calls fail with timeouts.",
+      "Return an isError response with an errorCategory (transient, validation or permission), an isRetryable flag and a readable description.",
+      "Wrap the tool in agent code that retries every error three times with exponential backoff."
+    ],
+    "correct": [2],
+    "explanation": "A generic message hides what went wrong. A category and a retryable flag tell the agent which errors to retry and which to stop on.",
+    "whyWrong": {
+      "0": "A blanket limit also stops retries that would have worked, such as a brief timeout.",
+      "1": "Longer timeouts do not help with bad regexes or revoked tokens.",
+      "3": "Blind retries repeat the waste on errors that can never succeed."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-11",
+    "scenario": "S4",
+    "domain": "D2",
+    "task": "2.2",
+    "type": "single",
+    "select": 1,
+    "stem": "An MCP tool find_references returns an empty list when the code-index service times out. The agent concludes a helper function has no callers and deletes it, which breaks three modules. How should the tool change?",
+    "options": [
+      "Keep returning an empty list but add a line to the system prompt that empty results may be unreliable.",
+      "Return an isError response with a transient category on timeouts, and keep true empty results as normal successes.",
+      "Make the agent run Grep after every empty result and trust Grep over the tool.",
+      "Remove the timeout so the index call always completes before returning."
+    ],
+    "correct": [1],
+    "explanation": "A failed lookup and a lookup with no matches are different things. The tool must say which one happened so the agent can retry or proceed correctly.",
+    "whyWrong": {
+      "0": "The agent cannot tell a real empty result from a failure. The warning does not give it the information.",
+      "2": "This adds work for every empty result and ignores the tool's real signal. The tool should report its own failures.",
+      "3": "Services can still be down. Removing the timeout may hang the agent instead."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-12",
+    "scenario": "S4",
+    "domain": "D2",
+    "task": "2.2",
+    "type": "single",
+    "select": 1,
+    "stem": "A create_branch MCP tool rejects the name 'release/hotfix-1' because policy reserves the 'release/' prefix for the release manager. The tool returns a generic failure. The agent then retries five times with slight name variants. What should the tool return?",
+    "options": [
+      "A transient-category error so the agent waits a moment and retries.",
+      "A validation error that lists every character allowed in a branch name.",
+      "A success response with empty content so the agent can move on.",
+      "A non-retryable business error (retriable false) with a plain explanation of the prefix policy."
+    ],
+    "correct": [3],
+    "explanation": "This is a policy violation, not a glitch or a typo. The agent should know it must not retry and should explain the rule to the developer.",
+    "whyWrong": {
+      "0": "The failure is not temporary. Retrying invites the same loop.",
+      "1": "The name is well formed. A character list points the agent at the wrong problem.",
+      "2": "Reporting success hides the failure. The developer would think the branch exists."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-13",
+    "scenario": "S4",
+    "domain": "D2",
+    "task": "2.2",
+    "type": "single",
+    "select": 1,
+    "stem": "A repo-indexing subagent calls a package registry, and about 1 call in 20 times out. Today it reports 'indexing failed' to the coordinator at once, and the coordinator aborts the whole run. Which design is best?",
+    "options": [
+      "Retry transient timeouts locally in the subagent, and propagate only unresolved errors with what was attempted and any partial results.",
+      "Propagate every error to the coordinator immediately so it has full visibility into each failure.",
+      "Catch all errors in the subagent and return an empty index as a success.",
+      "Have the coordinator restart the entire workflow whenever any subagent reports an error."
+    ],
+    "correct": [0],
+    "explanation": "Brief timeouts are best handled where they happen. The coordinator should only hear about errors the subagent cannot fix, with enough detail to decide what to do.",
+    "whyWrong": {
+      "1": "The coordinator gets flooded with errors it cannot act on. Local retry would have solved most of them.",
+      "2": "An empty index reported as success hides the failure. Later steps would trust missing data.",
+      "3": "Restarting everything throws away good work for a problem that was local."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-14",
+    "scenario": "S4",
+    "domain": "D2",
+    "task": "2.2",
+    "type": "multi",
+    "select": 2,
+    "stem": "Your MCP tool run_sql_explain receives malformed SQL from the agent. Which two elements make the error response most useful to the agent? (Select two.)",
+    "options": [
+      "A bare 'Operation failed' message, so the agent does not see internal details.",
+      "An errorCategory of validation, so the agent knows this is an input problem and not an outage.",
+      "A numeric status code only, which the agent will interpret from general knowledge.",
+      "A success result with an empty rows array, since no query actually ran.",
+      "A readable description naming the invalid part of the query, with isRetryable false until the input changes."
+    ],
+    "correct": [1, 4],
+    "explanation": "The category tells the agent what kind of failure it is. The description and retryable flag tell it what to fix and not to resend the same query.",
+    "whyWrong": {
+      "0": "A uniform message stops the agent from choosing a recovery step.",
+      "2": "A bare code leaves out what failed and whether to retry.",
+      "3": "An empty success looks like a valid query with no rows. The agent would be misled."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-15",
+    "scenario": "S4",
+    "domain": "D2",
+    "task": "2.2",
+    "type": "single",
+    "select": 1,
+    "stem": "An MCP tool read_wiki_page returns a 403 for private pages. The agent repeats the same call several times, then writes a summary built from page titles alone. What error design addresses this?",
+    "options": [
+      "Return a transient error so the agent retries after a short delay.",
+      "Return an empty page body so the agent understands that nothing was found.",
+      "Return isError with a permission category and isRetryable false, plus a description saying to report the access gap.",
+      "Add a system prompt line telling the agent never to summarize pages it has not read."
+    ],
+    "correct": [2],
+    "explanation": "A permission failure will not fix itself. The tool should say so clearly, so the agent stops retrying and tells the user what it could not read.",
+    "whyWrong": {
+      "0": "Retrying a permission block never works. It repeats the loop.",
+      "1": "An empty body looks like a valid empty page. The agent would not know access was denied.",
+      "3": "A prompt rule helps a little but does not tell the agent why the call failed or what to do."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-16",
+    "scenario": "S4",
+    "domain": "D2",
+    "task": "2.4",
+    "type": "multi",
+    "select": 2,
+    "stem": "Your team wants every developer to get the shared GitHub MCP server automatically when they clone the repository, without committing any secret. Which two actions achieve this? (Select two.)",
+    "options": [
+      "Define the server in the project-level .mcp.json that is committed to version control.",
+      "Have each developer paste the server definition into ~/.claude.json and share the token in chat.",
+      "Reference the token as ${GITHUB_TOKEN} in .mcp.json so each developer supplies it from their own environment.",
+      "Put the server definition and token in the root CLAUDE.md so Claude Code reads them at startup.",
+      "Commit the real token inside .mcp.json, since the repository is private."
+    ],
+    "correct": [0, 2],
+    "explanation": "A project-level .mcp.json is shared through version control. Environment variable expansion lets each developer keep their own credential out of the file.",
+    "whyWrong": {
+      "1": "User-level files are personal and not shared. Sharing tokens in chat is also unsafe.",
+      "3": "CLAUDE.md holds instructions and context, not server definitions. It would also expose the token.",
+      "4": "A private repository can still leak. Secrets should not be committed."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-17",
+    "scenario": "S4",
+    "domain": "D2",
+    "task": "2.4",
+    "type": "single",
+    "select": 1,
+    "stem": "You want to try an experimental code-graph MCP server for your own work, without changing anyone else's setup or committing anything to the shared repository. Where should you configure it?",
+    "options": [
+      "In the project's .mcp.json on a personal branch.",
+      "In the user-scoped ~/.claude.json.",
+      "In the root CLAUDE.md under an 'experimental' heading.",
+      "In .claude/commands/ as a slash command that starts the server."
+    ],
+    "correct": [1],
+    "explanation": "User-scoped configuration is for personal or experimental servers. It does not reach teammates. Its tools are still available alongside project servers.",
+    "whyWrong": {
+      "0": "A branch can be merged by mistake, and the file is meant for shared tooling.",
+      "2": "CLAUDE.md is for instructions, not server configuration. It is also shared with the team.",
+      "3": "Commands run prompts. They do not define MCP servers."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-18",
+    "scenario": "S4",
+    "domain": "D2",
+    "task": "2.4",
+    "type": "single",
+    "select": 1,
+    "stem": "You added a custom MCP tool semantic_code_search, described only as 'Searches code'. For questions like 'where do we validate coupons?' the agent keeps using the built-in Grep, even though the MCP tool handles conceptual queries far better. What is the most effective first step?",
+    "options": [
+      "Remove Grep from the agent's allowed tools so it has to use the MCP tool.",
+      "Add a system prompt rule saying to always prefer semantic_code_search for every search.",
+      "Rewrite the tool to accept Grep-style patterns so the agent sees the two as equivalent.",
+      "Expand the tool's description to explain what it can do, the inputs it takes and the outputs it returns."
+    ],
+    "correct": [3],
+    "explanation": "The agent picks tools from their descriptions. A thin description makes the built-in tool look just as good. A detailed one shows when the MCP tool is the better choice.",
+    "whyWrong": {
+      "0": "Removing Grep also breaks the exact-text searches it is good at. It does not fix the weak description.",
+      "1": "A blanket rule sends even simple lookups to the wrong tool. Keyword-style rules can create unwanted tool habits.",
+      "2": "This removes the very capability that makes the tool useful."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-19",
+    "scenario": "S4",
+    "domain": "D2",
+    "task": "2.4",
+    "type": "single",
+    "select": 1,
+    "stem": "Your agent needs to read Jira tickets so it can link them to code changes. A teammate proposes writing a custom Jira MCP server from scratch. Which approach is best?",
+    "options": [
+      "Adopt an existing community Jira MCP server, and reserve custom servers for workflows specific to your team.",
+      "Build the custom server, because only custom code can handle a Jira instance with your configuration.",
+      "Skip MCP and have the agent call the Jira REST endpoints with curl through Bash.",
+      "Fork a community server and rewrite it so tool names match your internal vocabulary."
+    ],
+    "correct": [0],
+    "explanation": "Jira is a standard integration, so a community server already covers it. Custom servers are worth the effort only for things unique to your team.",
+    "whyWrong": {
+      "1": "This assumes the standard server cannot work, with no evidence. It costs far more effort.",
+      "2": "Raw curl calls through Bash lose the structured tools and descriptions an MCP server provides.",
+      "3": "Rewriting is extra effort with no clear gain for a standard integration."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-20",
+    "scenario": "S4",
+    "domain": "D2",
+    "task": "2.4",
+    "type": "single",
+    "select": 1,
+    "stem": "For every question about the data layer, your agent makes a dozen exploratory calls to list tables and columns before it can answer. You want to cut those calls without adding agent logic. What should you do?",
+    "options": [
+      "Give the agent a Bash tool with direct database access so it can query information_schema itself.",
+      "Paste the full schema into each user message by hand before asking.",
+      "Expose the database schema as an MCP resource so the agent can see what data exists up front.",
+      "Switch to a faster model so the exploratory calls finish sooner."
+    ],
+    "correct": [2],
+    "explanation": "MCP resources can expose catalogs such as schemas or documentation trees. The agent sees what is available without exploring step by step.",
+    "whyWrong": {
+      "0": "This still makes the agent explore with calls, and it opens direct database access that is riskier.",
+      "1": "Manual pasting is repetitive and goes out of date. It does not scale across a team.",
+      "3": "A faster model makes the same calls faster. It does not reduce how many are needed."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-21",
+    "scenario": "S4",
+    "domain": "D3",
+    "task": "3.2",
+    "type": "single",
+    "select": 1,
+    "stem": "A team skill, /analyze-architecture, reads hundreds of files and prints long dependency listings. After each use the developer's main conversation is crowded with output, and earlier instructions start to get lost. What is the best fix?",
+    "options": [
+      "Move the skill's content into CLAUDE.md so it is loaded once at the start.",
+      "Set context: fork in the skill's frontmatter so it runs in an isolated sub-agent context.",
+      "Restrict the skill to the Read tool using allowed-tools in its frontmatter.",
+      "Tell the skill to keep its printed output under 50 lines."
+    ],
+    "correct": [1],
+    "explanation": "context: fork runs the skill in its own isolated context. The verbose output stays out of the main conversation, and only the result comes back.",
+    "whyWrong": {
+      "0": "CLAUDE.md is always loaded. This would add the content to every session instead of isolating it.",
+      "2": "allowed-tools limits which tools the skill can use. It does not move its output out of the main session.",
+      "3": "A short output cuts the analysis the team wants. The reading still fills the context."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-22",
+    "scenario": "S4",
+    "domain": "D3",
+    "task": "3.2",
+    "type": "single",
+    "select": 1,
+    "stem": "Your /generate-fixtures skill should only create new files. A teammate worries a bad run could use Bash to delete data. Which configuration most directly limits that risk?",
+    "options": [
+      "Write 'never delete files' at the top of SKILL.md.",
+      "Set context: fork so any deletion happens only inside a throwaway context.",
+      "Add an argument-hint telling developers not to pass deletion paths.",
+      "Set allowed-tools in the frontmatter to the file-writing tools only."
+    ],
+    "correct": [3],
+    "explanation": "allowed-tools restricts which tools the skill may use. If Bash is not allowed, the skill cannot delete files that way.",
+    "whyWrong": {
+      "0": "A written rule can be ignored. It is not a restriction on tools.",
+      "1": "Forking isolates conversation context, not file changes. A deletion would still be real.",
+      "2": "argument-hint only prompts for parameters. It does not limit what the skill can do."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-23",
+    "scenario": "S4",
+    "domain": "D3",
+    "task": "3.2",
+    "type": "single",
+    "select": 1,
+    "stem": "Your team uses the shared /scaffold-service skill from .claude/skills/. You want a variant with some extra personal conventions, and you do not want to change anyone else's behavior. What should you do?",
+    "options": [
+      "Create a personal variant in ~/.claude/skills/ under a different name.",
+      "Edit the project SKILL.md with your conventions and commit it as the new default.",
+      "Create a skill with the same name in the project folder and ask teammates to ignore it.",
+      "Add your personal conventions to the project's root CLAUDE.md."
+    ],
+    "correct": [0],
+    "explanation": "Personal skills live in ~/.claude/skills/ and are not shared by version control. A different name avoids clashing with the team's skill.",
+    "whyWrong": {
+      "1": "Committing changes the shared skill for everyone.",
+      "2": "Project files are shared through version control, so teammates would receive it.",
+      "3": "CLAUDE.md is shared and always loaded. Your preferences would affect the whole team."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-24",
+    "scenario": "S4",
+    "domain": "D3",
+    "task": "3.4",
+    "type": "single",
+    "select": 1,
+    "stem": "You must migrate from a deprecated HTTP client library to a new one. It touches 45+ files, and there are two plausible designs for a shared wrapper with different infrastructure needs. Which workflow is best?",
+    "options": [
+      "Start with direct execution, file by file, and choose the wrapper design as conflicts appear.",
+      "Write detailed instructions for each of the 45 files and run them all in direct execution.",
+      "Use plan mode to explore usages and choose the wrapper design, then execute the agreed plan directly.",
+      "Stay in plan mode for the whole migration so that nothing changes until it is finished."
+    ],
+    "correct": [2],
+    "explanation": "A large change with a design choice benefits from planning first. Plan mode allows safe exploration. Direct execution is then fine for carrying out the decided plan.",
+    "whyWrong": {
+      "0": "Picking a design while editing risks rework across dozens of files.",
+      "1": "Per-file instructions assume you already know the design. That is the open question.",
+      "3": "Plan mode is for investigation and design. The edits themselves are done by executing the plan."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-25",
+    "scenario": "S4",
+    "domain": "D3",
+    "task": "3.4",
+    "type": "single",
+    "select": 1,
+    "stem": "A stack trace shows a NullPointerException at OrderTotals.java line 88, where a discount value is used without a null check. The fix is in one file and the cause is clear. Which approach is most appropriate?",
+    "options": [
+      "Enter plan mode and have the agent write a design document before it touches the code.",
+      "Use direct execution to add the null check, then run the existing test for that class.",
+      "Spawn an Explore subagent to map every caller of OrderTotals before any change.",
+      "Use the interview pattern so Claude can ask about all possible discount designs first."
+    ],
+    "correct": [1],
+    "explanation": "The change is small, clear and in one place. Direct execution is the proportionate choice. Extra planning would cost more than the fix.",
+    "whyWrong": {
+      "0": "Plan mode suits large or uncertain work. A single null check does not need a design document.",
+      "2": "Mapping every caller is a large discovery step for a one-line fix with a clear cause.",
+      "3": "The interview pattern helps in unfamiliar domains. Here the problem and fix are already known."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-26",
+    "scenario": "S4",
+    "domain": "D3",
+    "task": "3.4",
+    "type": "single",
+    "select": 1,
+    "stem": "During a three-phase task (find usages, design, implement), the discovery phase floods the main conversation with thousands of lines of search output. By the design phase the agent is forgetting constraints you stated earlier. How can you do the discovery without exhausting the context?",
+    "options": [
+      "Skip discovery and design the change from file names alone.",
+      "Run /compact after every single tool call during discovery.",
+      "Paste the raw discovery output into CLAUDE.md so it can be reused later.",
+      "Use the Explore subagent to run discovery in isolation and return a summary to the main conversation."
+    ],
+    "correct": [3],
+    "explanation": "The Explore subagent does the noisy searching in its own context. Only a short summary returns, so the main conversation keeps room for the design.",
+    "whyWrong": {
+      "0": "Designing without discovery risks a wrong design and costly rework.",
+      "1": "Compacting after every call is heavy handed and may squeeze out details you need.",
+      "2": "Raw output in CLAUDE.md would be loaded in every session and make the context problem worse."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-27",
+    "scenario": "S4",
+    "domain": "D3",
+    "task": "3.6",
+    "type": "single",
+    "select": 1,
+    "stem": "A nightly script on a build server runs a Claude Code command to update the changelog from merged pull requests. The job hangs until the server kills it. Logs show the process waiting on terminal input. What is the right fix?",
+    "options": [
+      "Run Claude Code with the -p flag so it works non-interactively.",
+      "Add --output-format json so the process exits after it prints its result.",
+      "Start the session in plan mode so it does not wait for approvals.",
+      "Increase the job's time limit so the prompt has longer to be answered."
+    ],
+    "correct": [0],
+    "explanation": "The -p (print) flag runs Claude Code non-interactively. In an automated job it prevents the process from waiting on input that no one will give.",
+    "whyWrong": {
+      "1": "The output format controls how results are shaped. It does not make the process stop waiting for input.",
+      "2": "Plan mode is for planning changes. It does not make a pipeline non-interactive.",
+      "3": "Nobody will answer the prompt, however long the limit is."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-28",
+    "scenario": "S4",
+    "domain": "D5",
+    "task": "5.4",
+    "type": "single",
+    "select": 1,
+    "stem": "After two hours exploring a very large monorepo, the agent answers questions about authentication with 'typical middleware patterns' instead of the specific AuthGuard class it found earlier, and it contradicts some earlier answers. What is the best fix?",
+    "options": [
+      "Ask each question several times until the answers stop changing.",
+      "Add a system prompt line telling the agent to always name specific classes.",
+      "Have the agent keep a scratchpad file of key findings and consult it when answering later questions.",
+      "Restart with an empty context and re-explore the whole repository for each new question."
+    ],
+    "correct": [2],
+    "explanation": "Long sessions lose earlier detail. A scratchpad file keeps the key findings outside the context, so the agent can look them up again.",
+    "whyWrong": {
+      "0": "Repeating questions wastes effort and cannot restore details the agent no longer has in view.",
+      "1": "The agent cannot name a class it has lost track of. The prompt does not bring the finding back.",
+      "3": "Full re-exploration for every question is slow and repeats the same context problem."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-29",
+    "scenario": "S4",
+    "domain": "D5",
+    "task": "5.4",
+    "type": "multi",
+    "select": 2,
+    "stem": "Your exploration pipeline has a coordinator and three subagents. A crash last week lost four hours of findings. Which two design changes make recovery possible? (Select two.)",
+    "options": [
+      "Keep all state only in memory and rely on the model to recall it after a restart.",
+      "Have each agent export its state to a known location as it works.",
+      "Reduce the number of subagents so that there is less state to lose.",
+      "On resume, have the coordinator load a manifest of that state and inject it into the agents' prompts.",
+      "On resume, replay every agent's raw transcript into the coordinator's prompt."
+    ],
+    "correct": [1, 3],
+    "explanation": "State saved to a known place survives a crash. A manifest lets the coordinator find that state and give each agent what it needs to continue.",
+    "whyWrong": {
+      "0": "Memory is lost in a crash. The model cannot recall what it never received.",
+      "2": "Fewer subagents still lose their state in a crash. This does not enable recovery.",
+      "4": "Raw transcripts are huge and noisy. They would fill the context rather than restore clean state."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4b-30",
+    "scenario": "S4",
+    "domain": "D5",
+    "task": "5.6",
+    "type": "single",
+    "select": 1,
+    "stem": "Your agent summarizes the retry policy of a legacy service for engineers. The README, last edited in 2019, says 3 retries. A wiki page updated in 2024 says 5 retries. The agent cannot confirm which is right. How should the report handle this?",
+    "options": [
+      "State the value from the newest source as fact and leave the older source out.",
+      "Report both values with their source and date, flag the conflict, and suggest checking the code.",
+      "Leave the retry policy out of the report because it is unresolved.",
+      "Report the value from the longer, more detailed document."
+    ],
+    "correct": [1],
+    "explanation": "Conflicting sources should be shown with attribution, not silently resolved. Dates help the reader see why they differ. The engineers can then decide.",
+    "whyWrong": {
+      "0": "The newer page may still be wrong. Dropping the other source hides the conflict.",
+      "2": "Leaving it out loses useful information. Engineers would want to know both claims exist.",
+      "3": "Length says nothing about accuracy. This is an arbitrary pick."
+    },
+    "source": "original"
+  }
+]

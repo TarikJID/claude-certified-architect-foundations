@@ -1,0 +1,697 @@
+[
+  {
+    "id": "s2a-01",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.1",
+    "type": "single",
+    "select": 1,
+    "stem": "Your team's rule 'every new endpoint must include OpenAPI annotations' is followed reliably when the senior engineer uses Claude Code, but a developer who just cloned the repository gets endpoints with no annotations. The rule currently lives in the senior engineer's ~/.claude/CLAUDE.md. What should you do?",
+    "options": [
+      "Ask each new developer to copy the senior engineer's home-directory CLAUDE.md into their own home directory during onboarding",
+      "Move the instruction into the project-level CLAUDE.md and commit it so it arrives with every clone",
+      "Add the rule to the first prompt of every session and remind new developers to paste it",
+      "Add a post-generation script that rejects any endpoint file missing OpenAPI annotations"
+    ],
+    "correct": [1],
+    "explanation": "User-level CLAUDE.md applies only to that user and is not shared through version control. A project-level CLAUDE.md is committed, so every developer who clones the repo gets the same instructions.",
+    "whyWrong": {
+      "0": "This is a manual step that will drift and be forgotten. The shared rule belongs in version control.",
+      "2": "Pasting by hand relies on people remembering. It is not a configuration fix.",
+      "3": "A script catches the problem after the fact. It does not fix the missing instruction, which is the root cause."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-02",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.1",
+    "type": "single",
+    "select": 1,
+    "stem": "Your monorepo has packages/billing and packages/web, each with its own standards document (docs/standards/billing.md, docs/standards/web.md). The root CLAUDE.md pastes both documents in full, 1,200 lines in total, and Claude sometimes applies web conventions while editing billing code. Which change best fixes this while keeping the standards maintainable?",
+    "options": [
+      "Add a line at the top of the root CLAUDE.md telling Claude to ignore any section that does not match the package being edited",
+      "Move both standards documents into each developer's ~/.claude/CLAUDE.md so they are always available",
+      "Give each package its own CLAUDE.md that uses @import to pull in only the standards files relevant to that package",
+      "Create one skill per package and require developers to invoke the right skill before editing"
+    ],
+    "correct": [2],
+    "explanation": "The @import syntax lets each package's CLAUDE.md reference only the standards files that matter to it. The standards stay in one place each, and unrelated conventions are not loaded.",
+    "whyWrong": {
+      "0": "This still loads all 1,200 lines and relies on Claude to filter them. It does not remove the confusion.",
+      "1": "User-level files are not shared with teammates, and they would load both documents everywhere.",
+      "3": "Skills are invoked on demand, so a forgotten invocation brings back the same problem. Standards that always apply belong in CLAUDE.md."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-03",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.1",
+    "type": "multi",
+    "select": 2,
+    "stem": "Your project CLAUDE.md has grown to 900 lines covering testing, API design, and deployment. Developers keep hitting merge conflicts in it, and Claude's adherence to the deployment rules differs between sessions on different machines. Which TWO actions best address this? (Select two.)",
+    "options": [
+      "Split the file into topic-specific files in .claude/rules/, such as testing.md, api-conventions.md, and deployment.md",
+      "Move each section into the ~/.claude/CLAUDE.md of the developer who owns that topic",
+      "Delete the examples from the file and keep only the one-line rules to shrink it",
+      "Run /memory in the inconsistent sessions to see which memory files were actually loaded",
+      "Add a first line telling Claude to read the entire file carefully before every task"
+    ],
+    "correct": [0, 3],
+    "explanation": "Topic files in .claude/rules/ replace one monolithic file and reduce conflicts. The /memory command shows which memory files are loaded, so you can diagnose why behavior differs between sessions.",
+    "whyWrong": {
+      "1": "User-level files are not shared through version control, so teammates would lose those rules.",
+      "2": "This cuts useful content without fixing the conflicts or the inconsistent loading.",
+      "4": "An instruction cannot fix a file that was never loaded. You need to check what is loaded first."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-04",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.1",
+    "type": "single",
+    "select": 1,
+    "stem": "Two developers work in the same repository. Claude Code follows the team's file-naming convention in one developer's sessions but not in the other's. Both pulled the latest commit. What is the most effective first step to diagnose this?",
+    "options": [
+      "Delete and recreate the project CLAUDE.md, then ask both developers to restart",
+      "Rewrite the naming instruction in capital letters with the word IMPORTANT",
+      "Ask the second developer to start the task in plan mode so Claude explores the naming patterns first",
+      "Have both developers run /memory and compare which memory files are loaded in each session"
+    ],
+    "correct": [3],
+    "explanation": "The /memory command lists the memory files loaded in a session. Comparing the two lists shows whether one developer is missing a file or has a conflicting user-level one.",
+    "whyWrong": {
+      "0": "Recreating the file is a guess. It could hide the real cause, such as a missing or conflicting file on one machine.",
+      "1": "Emphasis does not help if the instruction is not being loaded at all.",
+      "2": "Plan mode changes how work is carried out. It does not show which configuration was loaded."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-05",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.1",
+    "type": "single",
+    "select": 1,
+    "stem": "The services/payments/ directory has strict rules, such as never using floating-point types for currency. They matter only for code inside that directory. The maintainers want Claude to apply them there without adding noise to work elsewhere. Where is the most natural place for them?",
+    "options": [
+      "In the root CLAUDE.md, under a heading that says 'applies only to services/payments'",
+      "In a CLAUDE.md file inside services/payments/",
+      "In the ~/.claude/CLAUDE.md of each payments developer",
+      "In a skill that developers invoke whenever they open a payments file"
+    ],
+    "correct": [1],
+    "explanation": "Directory-level CLAUDE.md files scope instructions to a subdirectory. When the rules belong to one directory, this is the simplest option and it is shared through version control.",
+    "whyWrong": {
+      "0": "The root file loads for all work, so the payments rules would be present everywhere and depend on Claude noticing the heading.",
+      "2": "User-level files are personal and not shared. A new payments developer would miss the rules.",
+      "3": "A skill depends on someone remembering to invoke it. Standing conventions should load automatically."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-06",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.1",
+    "type": "single",
+    "select": 1,
+    "stem": "A developer wants Claude Code to always write commit messages in her preferred style (imperative mood, a short body, no emojis). Teammates have different habits, and the team has not agreed on a standard. Where should she put the instruction?",
+    "options": [
+      "In the project-level CLAUDE.md at the repository root",
+      "In a rule file in the repository's .claude/rules/ directory",
+      "In her own ~/.claude/CLAUDE.md",
+      "In a custom command file in the repository's .claude/commands/ directory"
+    ],
+    "correct": [2],
+    "explanation": "User-level CLAUDE.md applies only to that user and is not shared with teammates. That fits a personal preference the team has not agreed on.",
+    "whyWrong": {
+      "0": "A project-level file is committed and would impose her style on the whole team.",
+      "1": "Rule files in the repository are shared with everyone who clones it.",
+      "3": "A project command is also shared, and a command is something you invoke, not a standing preference."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-07",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.2",
+    "type": "single",
+    "select": 1,
+    "stem": "You want to create a custom /review slash command that runs your team's standard code review checklist. This command should be available to every developer when they clone or pull the repository. Where should you create this command file?",
+    "options": [
+      "In the .claude/commands/ directory in the project repository",
+      "In ~/.claude/commands/ in each developer's home directory",
+      "In the CLAUDE.md file at the project root",
+      "In a .claude/config.json file with a commands array"
+    ],
+    "correct": [0],
+    "explanation": "Project-scoped custom slash commands should be stored in the .claude/commands/ directory within the repository. These commands are version-controlled and automatically available to all developers when they clone or pull the repo.",
+    "whyWrong": {
+      "1": "~/.claude/commands/ is for personal commands that aren't shared via version control.",
+      "2": "CLAUDE.md is for project instructions and context, not command definitions.",
+      "3": "This describes a configuration mechanism that doesn't exist in Claude Code."
+    },
+    "source": "exam-guide"
+  },
+  {
+    "id": "s2a-08",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.4",
+    "type": "single",
+    "select": 1,
+    "stem": "You've been assigned to restructure the team's monolithic application into microservices. This will involve changes across dozens of files and requires decisions about service boundaries and module dependencies. Which approach should you take?",
+    "options": [
+      "Enter plan mode to explore the codebase, understand dependencies, and design an implementation approach before making changes.",
+      "Start with direct execution and make changes incrementally, letting the implementation reveal the natural service boundaries.",
+      "Use direct execution with comprehensive upfront instructions detailing exactly how each service should be structured.",
+      "Begin in direct execution mode and only switch to plan mode if you encounter unexpected complexity during implementation."
+    ],
+    "correct": [0],
+    "explanation": "Plan mode is designed for complex tasks involving large-scale changes, multiple valid approaches, and architectural decisions, which is exactly what monolith-to-microservices restructuring requires. It enables safe codebase exploration and design before committing to changes.",
+    "whyWrong": {
+      "1": "This risks costly rework when dependencies are discovered late.",
+      "2": "This assumes you already know the right structure without exploring the code.",
+      "3": "This ignores that the complexity is already stated in the requirements, not something that might emerge later."
+    },
+    "source": "exam-guide"
+  },
+  {
+    "id": "s2a-09",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.3",
+    "type": "single",
+    "select": 1,
+    "stem": "Your codebase has distinct areas with different coding conventions: React components use functional style with hooks, API handlers use async/await with specific error handling, and database models follow a repository pattern. Test files are spread throughout the codebase alongside the code they test (e.g., Button.test.tsx next to Button.tsx), and you want all tests to follow the same conventions regardless of location. What's the most maintainable way to ensure Claude automatically applies the correct conventions when generating code?",
+    "options": [
+      "Create rule files in .claude/rules/ with YAML frontmatter specifying glob patterns to conditionally apply conventions based on file paths",
+      "Consolidate all conventions in the root CLAUDE.md file under headers for each area, relying on Claude to infer which section applies",
+      "Create skills in .claude/skills/ for each code type that include the relevant conventions in their SKILL.md files",
+      "Place a separate CLAUDE.md file in each subdirectory containing that area's specific conventions"
+    ],
+    "correct": [0],
+    "explanation": "Option A is correct because .claude/rules/ with glob patterns (e.g., **/*.test.tsx) allows conventions to be automatically applied based on file paths regardless of directory location, essential for test files spread throughout the codebase.",
+    "whyWrong": {
+      "1": "Option B relies on inference rather than explicit matching, making it unreliable.",
+      "2": "Option C requires manual skill invocation or relies on Claude choosing to load them, contradicting the need for deterministic 'automatic' application based on file paths.",
+      "3": "Option D can't easily handle files spread across many directories since CLAUDE.md files are directory-bound."
+    },
+    "source": "exam-guide"
+  },
+  {
+    "id": "s2a-10",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.3",
+    "type": "single",
+    "select": 1,
+    "stem": "Your repository holds application code plus Terraform under terraform/. Thirty developers work almost entirely in application code, but about 5 people edit infrastructure. Terraform naming and tagging rules are long, and you do not want them in context during application work. How should you configure them?",
+    "options": [
+      "Add them to the root CLAUDE.md under an 'Infrastructure' heading so they are always available",
+      "Create a .claude/rules/ file with YAML frontmatter paths: [\"terraform/**/*\"] so the rules load only when editing matching files",
+      "Create a /terraform-rules slash command that infrastructure engineers run at the start of each session",
+      "Add them to the ~/.claude/CLAUDE.md of the five infrastructure engineers"
+    ],
+    "correct": [1],
+    "explanation": "A path-scoped rule loads only when Claude edits files that match the glob. Application work does not carry the Terraform rules, and everyone who clones the repo gets them.",
+    "whyWrong": {
+      "0": "The root file is always loaded, so the long rules would use context during all application work.",
+      "2": "A command depends on people remembering to run it. The rules would be skipped when someone forgets.",
+      "3": "User-level files are not shared through version control, so new infrastructure engineers would miss them."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-11",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.3",
+    "type": "single",
+    "select": 1,
+    "stem": "The root CLAUDE.md includes 400 lines of GraphQL schema conventions. They are relevant in only a small share of sessions, yet they load in all of them and add token cost. GraphQL files live in several places, such as src/graphql/ and files named *.graphql inside feature folders. What is the best restructuring?",
+    "options": [
+      "Delete the examples from the 400 lines and keep only short rules in the root CLAUDE.md",
+      "Move the conventions to each developer's ~/.claude/CLAUDE.md and let developers remove them when not needed",
+      "Place a CLAUDE.md in every feature folder that contains GraphQL files, each repeating the conventions",
+      "Move the conventions into a .claude/rules/ file whose frontmatter paths use glob patterns matching the GraphQL files"
+    ],
+    "correct": [3],
+    "explanation": "Path-scoped rules load only when editing matching files, which cuts irrelevant context. Glob patterns match by file type or name wherever the files are, so the files can be spread across folders.",
+    "whyWrong": {
+      "0": "This still loads the rules in every session and loses detail the GraphQL work needs.",
+      "1": "User-level files are not shared with teammates, and this relies on manual edits.",
+      "2": "Copies in many folders are hard to maintain and drift apart. A glob rule keeps one source."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-12",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.3",
+    "type": "multi",
+    "select": 2,
+    "stem": "SQL migration files live in db/migrations/ folders inside each of eight services, and every one must follow the same conventions. You want the conventions applied automatically whenever Claude edits a migration. Which TWO statements describe a sound approach? (Select two.)",
+    "options": [
+      "Create one .claude/rules/ file with a paths glob such as **/migrations/*.sql to cover all eight services",
+      "Add a CLAUDE.md to each service's migrations folder, because directory-level files can match files by extension across the repo",
+      "Rely on the rule loading only when matching files are edited, so sessions that never touch migrations carry no extra context",
+      "Put the conventions in ~/.claude/CLAUDE.md so they apply to every file the developer edits",
+      "Create a /migration-rules command that developers must run before editing any migration"
+    ],
+    "correct": [0, 2],
+    "explanation": "One glob-scoped rule covers files by pattern wherever they are. It also loads only when matching files are edited, so other work does not pay for it.",
+    "whyWrong": {
+      "1": "Directory-level CLAUDE.md files are bound to their directory. They do not match by extension, and eight copies would drift.",
+      "3": "User-level settings are personal, not shared, and would load for every file.",
+      "4": "A command depends on people remembering. The goal is automatic application."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-13",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.3",
+    "type": "single",
+    "select": 1,
+    "stem": "A developer created .claude/rules/testing.md with frontmatter paths: [\"src/components/*.test.tsx\"]. Test conventions are applied for src/components/Button.test.tsx, but not for src/features/checkout/cart/Cart.test.tsx, which Claude edited without them. What is the most maintainable fix?",
+    "options": [
+      "Add a copy of the testing rules as a CLAUDE.md in every nested folder that holds tests",
+      "List every test directory in the paths field one by one and update the list whenever a folder is added",
+      "Change the glob to **/*.test.tsx so it matches test files at any depth",
+      "Move all test files into src/components so the existing glob matches them"
+    ],
+    "correct": [2],
+    "explanation": "The glob only matches test files directly in src/components. A pattern such as **/*.test.tsx matches by file type at any depth, so new folders are covered without changes.",
+    "whyWrong": {
+      "0": "Many copies of the same rules are hard to keep in sync.",
+      "1": "A hand-kept list breaks silently whenever someone adds a folder.",
+      "3": "Reorganizing the codebase to suit a glob is far more disruptive than editing one line."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-14",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.5",
+    "type": "single",
+    "select": 1,
+    "stem": "You ask Claude Code to convert legacy log lines into structured JSON. Your written description says 'normalize timestamps and severity levels.' Across runs, some outputs use ISO 8601 timestamps and others use epoch seconds, and severity casing varies. What is the most effective way to get consistent output?",
+    "options": [
+      "Rewrite the description with a longer list of formatting rules in more precise prose",
+      "Add 'be consistent across all outputs and double-check your formatting' to the prompt",
+      "Switch to plan mode so Claude designs the normalization before converting the lines",
+      "Provide two or three concrete examples of an input log line and the exact expected output"
+    ],
+    "correct": [3],
+    "explanation": "When prose is interpreted inconsistently, concrete input and output examples show exactly what transformation is wanted. Two or three examples are usually enough.",
+    "whyWrong": {
+      "0": "The same kind of prose already produced inconsistent results. More prose may be read in new ways.",
+      "1": "General requests for consistency do not define which format is correct.",
+      "2": "Plan mode helps with architectural choices. The format here is already a defined requirement that was unclear, not a design question."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-15",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.5",
+    "type": "single",
+    "select": 1,
+    "stem": "You are about to have Claude Code implement a discount-calculation module. Requirements include several edge cases (stacked coupons, zero-price items, rounding) and a performance target of pricing 10,000 line items in under 50 ms. Which approach is most likely to give reliable results?",
+    "options": [
+      "Write one long prompt listing every requirement and accept the first implementation if it looks reasonable",
+      "Write a test suite covering expected behavior, edge cases, and the performance requirement first, then iterate by sharing test failures with Claude",
+      "Have Claude implement the module first, then ask it to add tests that confirm what it built",
+      "Use plan mode to design the module and then execute the plan without writing any tests"
+    ],
+    "correct": [1],
+    "explanation": "Writing tests first turns the requirements into checks. Sharing the failures with Claude guides each round of improvement toward the stated behavior.",
+    "whyWrong": {
+      "0": "A long prompt cannot prove the edge cases and the performance target are met.",
+      "2": "Tests written after the code tend to confirm what was built instead of what was required.",
+      "3": "A plan helps with design, but without tests nothing checks the edge cases or the performance target."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-16",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.5",
+    "type": "single",
+    "select": 1,
+    "stem": "Your team is asked to add a caching layer to the product-catalog API. Nobody on the team has built one before, and you worry about missing considerations such as invalidation and failure behavior. What is the best way to use Claude Code before it writes any code?",
+    "options": [
+      "Specify a five-minute TTL and an in-memory cache in the prompt, then implement",
+      "Implement the simplest in-memory cache first and fix problems as they appear in production",
+      "Ask Claude to interview you with questions about the design, such as invalidation strategy and failure modes, before implementing",
+      "Give Claude three input and output examples of cached responses and ask it to infer the design"
+    ],
+    "correct": [2],
+    "explanation": "The interview pattern has Claude ask questions that surface considerations you may not have thought of. It suits unfamiliar domains such as caching.",
+    "whyWrong": {
+      "0": "This fixes decisions before the open questions are known.",
+      "1": "This discovers invalidation and failure problems in production, which is costly.",
+      "3": "Examples clarify a data transformation. They do not surface design considerations like invalidation."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-17",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.5",
+    "type": "multi",
+    "select": 2,
+    "stem": "A Claude-generated migration script crashes on about 3% of customer rows because fields such as middle_name and phone are null. You asked Claude to 'handle nulls properly,' but fixes are inconsistent from one attempt to the next. Which TWO actions best improve edge case handling? (Select two.)",
+    "options": [
+      "Add 'be very careful with null values' to the prompt and re-run",
+      "Provide specific test cases with example input rows containing nulls and the exact expected output for each",
+      "Ask Claude to rewrite the whole script from scratch using the same prose description",
+      "Enter plan mode so Claude explores the whole codebase before touching the script",
+      "Run the tests and share the failing results with Claude so it iterates on the specific failures"
+    ],
+    "correct": [1, 4],
+    "explanation": "Concrete null cases with expected output remove the ambiguity. Sharing real test failures lets Claude fix exactly what still breaks.",
+    "whyWrong": {
+      "0": "A general warning does not say what the correct output for a null is.",
+      "2": "The same prose will be read in the same inconsistent ways.",
+      "3": "Exploring the codebase does not define the expected null behavior."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-18",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.5",
+    "type": "single",
+    "select": 1,
+    "stem": "Invoice totals from generated code are wrong for three linked reasons: the discount is applied before tax in one function, rounding happens per line item, and currency conversion runs at the wrong step. Fixing any one of them changes how the others behave. How should you ask Claude Code to fix them?",
+    "options": [
+      "Describe all three issues together in one detailed message, with expected totals, so Claude can fix them as a set",
+      "Fix them one at a time in separate prompts, starting with the discount order",
+      "Open three parallel sessions and ask each session to fix one issue independently",
+      "Fix the first issue, run /compact, and then describe the second to keep context short"
+    ],
+    "correct": [0],
+    "explanation": "When fixes interact, one detailed message lets Claude consider them together. Sequential fixes would keep undoing or breaking each other.",
+    "whyWrong": {
+      "1": "Sequential iteration suits independent problems. Here each fix shifts the others.",
+      "2": "Separate sessions cannot see each other's changes, so their fixes would conflict.",
+      "3": "Compacting does not address the interaction between the issues and may drop useful detail."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-19",
+    "scenario": "S2",
+    "domain": "D1",
+    "task": "1.1",
+    "type": "single",
+    "select": 1,
+    "stem": "Your team wrote a script with the Claude Agent SDK to automate part of its code-generation workflow. The loop currently stops when the assistant's reply contains the word 'Done'. About 6% of runs stop early: Claude writes 'Done with step 1, now running the tests' and requests a tool in the same response. What should the loop use as its termination condition?",
+    "options": [
+      "Raise the maximum iteration count so early stops are less likely",
+      "Require the system prompt to make Claude end every final reply with 'TASK COMPLETE' and search for that string",
+      "Continue while stop_reason is 'tool_use' and terminate when it is 'end_turn'",
+      "Stop when a response contains no text content, since the tool calls are then finished"
+    ],
+    "correct": [2],
+    "explanation": "The stop_reason field tells you whether Claude wants another tool call or has finished. Continuing on 'tool_use' and stopping on 'end_turn' follows the model's own decision.",
+    "whyWrong": {
+      "0": "An iteration cap is a safety limit, not the main stopping signal. It does not stop the early exits.",
+      "1": "This still parses natural language, which can be wrong in the same way the 'Done' check is.",
+      "3": "Whether text is present says nothing about whether Claude is finished. A response can have text and a tool call."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-20",
+    "scenario": "S2",
+    "domain": "D1",
+    "task": "1.3",
+    "type": "single",
+    "select": 1,
+    "stem": "Your coordinator agent first spawns an analysis subagent that lists the public functions of a module. It then spawns a documentation subagent to write the docs. The documentation subagent writes docs that miss half of those public functions. Its prompt contained only 'Write documentation for the billing module.' What is the most effective fix?",
+    "options": [
+      "Spawn the documentation subagent first so it can see the coordinator's conversation as it unfolds",
+      "Give the documentation subagent the coordinator's system prompt so it inherits what the coordinator knows",
+      "Let the documentation subagent re-run the full analysis itself, with every tool the analysis subagent had",
+      "Include the analysis subagent's findings, such as the function list, directly in the documentation subagent's prompt"
+    ],
+    "correct": [3],
+    "explanation": "Subagents do not inherit the parent's context or share memory between invocations. Anything a subagent needs must be placed in its own prompt.",
+    "whyWrong": {
+      "0": "Subagents run with isolated context, so they do not see the coordinator's conversation.",
+      "1": "A shared system prompt does not carry over what the coordinator learned from earlier subagents.",
+      "2": "This repeats work and gives the subagent tools outside its role. Passing the results is simpler."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-21",
+    "scenario": "S2",
+    "domain": "D1",
+    "task": "1.5",
+    "type": "single",
+    "select": 1,
+    "stem": "An internal refactoring tool built on the Agent SDK must never modify files under db/migrations/, because those are already applied in production. The system prompt says so, yet in about 3% of runs Claude edits a migration file anyway. What is the most reliable fix?",
+    "options": [
+      "Rewrite the system prompt rule in stronger language and add it to the end of every user message",
+      "Add a hook that intercepts outgoing tool calls and blocks any write to db/migrations/, returning a message that explains why",
+      "Add few-shot examples showing Claude refusing to edit migration files",
+      "Add a reviewer subagent that flags migration edits in the final diff after the run"
+    ],
+    "correct": [1],
+    "explanation": "A hook that intercepts tool calls enforces the rule in code, so the edit cannot happen. Prompt instructions are probabilistic and have a non-zero failure rate.",
+    "whyWrong": {
+      "0": "A stronger prompt reduces failures but cannot guarantee zero.",
+      "2": "Few-shot examples also depend on the model complying every time.",
+      "3": "A review after the run finds the edit but does not prevent it."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-22",
+    "scenario": "S2",
+    "domain": "D1",
+    "task": "1.7",
+    "type": "single",
+    "select": 1,
+    "stem": "On Monday you analyzed 45 files of the legacy order module in a named session. Over two days, teammates refactored 40 of those files. You need to continue the work on the module. What is the most reliable approach?",
+    "options": [
+      "Resume the named session with --resume and continue, since Claude will notice what changed",
+      "Resume the session and list the 40 changed files so Claude re-analyzes each one",
+      "Start a new session and give it a structured summary of the earlier findings, noting that the code has since changed",
+      "Use fork_session on the Monday session and continue in the fork"
+    ],
+    "correct": [2],
+    "explanation": "Most of the earlier tool results are now stale. A new session seeded with a structured summary is more reliable than resuming a conversation full of outdated results.",
+    "whyWrong": {
+      "0": "Claude does not automatically know the files changed, and the old results would still be in context.",
+      "1": "Telling a resumed session about a few changed files works when most of the context is still valid. Here almost all of it is stale.",
+      "3": "A fork starts from the same stale baseline, so it carries the same outdated results."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-23",
+    "scenario": "S2",
+    "domain": "D1",
+    "task": "1.7",
+    "type": "single",
+    "select": 1,
+    "stem": "You finished a long, expensive analysis of the checkout service and now want to compare two refactoring approaches (event-driven versus a synchronous service layer). Each approach should be explored independently, without one affecting the other. What is the best approach?",
+    "options": [
+      "Try the first approach, then tell Claude to forget it and try the second in the same session",
+      "Resume the named session in two terminals and try one approach in each",
+      "Start two fresh sessions and repeat the full checkout analysis in each",
+      "Use fork_session to create two independent branches from the shared analysis baseline, one per approach"
+    ],
+    "correct": [3],
+    "explanation": "fork_session creates independent branches that start from the same analysis. You keep the shared baseline and each approach stays separate.",
+    "whyWrong": {
+      "0": "The first attempt stays in the context and influences the second.",
+      "1": "Resuming continues one prior conversation. It does not create independent branches.",
+      "2": "This repeats the expensive analysis for no benefit. A fork reuses it."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-24",
+    "scenario": "S2",
+    "domain": "D4",
+    "task": "4.1",
+    "type": "multi",
+    "select": 2,
+    "stem": "Your team's /review command posts findings on generated code. Developers dismiss about 40% of them, mostly minor style notes and complaints that naming differs from patterns in neighboring files. Trust in the command, including its security findings, is falling. Which TWO changes best improve precision? (Select two.)",
+    "options": [
+      "Add 'be conservative and only report findings you are highly confident about' to the prompt",
+      "Rewrite the prompt with explicit criteria: report bugs and security issues, and skip minor style and local patterns",
+      "Run each review twice and keep only findings that appear in both runs",
+      "Temporarily disable the highest false-positive categories while their prompts are being improved",
+      "Ask Claude to rate each finding from 1 to 10 and hide anything below 8"
+    ],
+    "correct": [1, 3],
+    "explanation": "Explicit categorical criteria tell Claude what to report and what to skip. Pausing the noisy categories restores developer trust while those prompts are improved.",
+    "whyWrong": {
+      "0": "General instructions to be conservative do not improve precision as well as specific criteria.",
+      "2": "Agreement between two runs does not make a style complaint more useful. It adds cost without addressing the cause.",
+      "4": "Self-reported confidence is a weak filter, and it does not define what counts as worth reporting."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-25",
+    "scenario": "S2",
+    "domain": "D4",
+    "task": "4.3",
+    "type": "single",
+    "select": 1,
+    "stem": "A docs pipeline asks Claude to return a JSON summary of each function (name, parameters, return type) for a documentation site. In about 4% of responses the JSON has syntax errors or is wrapped in explanatory prose, which breaks the parser. What is the most reliable fix?",
+    "options": [
+      "Add a regular expression that strips surrounding text, then retry on any parse failure",
+      "Add five few-shot examples of correctly formatted JSON to the prompt",
+      "Define the summary as a tool with a JSON schema for its input, force that tool, and read the structured data from the tool_use response",
+      "Send each failed response to a second Claude call that repairs the JSON"
+    ],
+    "correct": [2],
+    "explanation": "Tool use with a JSON schema is the most reliable way to get schema-compliant output, because it removes JSON syntax errors. Forcing the tool means the model returns the structured call instead of text.",
+    "whyWrong": {
+      "0": "Stripping and retrying treats the symptom and adds failure handling for a problem that can be avoided.",
+      "1": "Examples improve consistency but still do not guarantee valid syntax.",
+      "3": "A repair call adds cost and a second point of failure for something the schema approach prevents."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-26",
+    "scenario": "S2",
+    "domain": "D4",
+    "task": "4.5",
+    "type": "single",
+    "select": 1,
+    "stem": "Your team runs two Claude-based jobs. Job 1 reviews each generated change before merge, and developers wait for the result. Job 2 regenerates API documentation for 200 repositories every weekend, and results are needed on Monday morning. Which API choice fits best?",
+    "options": [
+      "Use the Message Batches API for both jobs to get the 50% cost savings",
+      "Use the synchronous API for Job 1 and the Message Batches API for Job 2",
+      "Use the Message Batches API for Job 1 and the synchronous API for Job 2",
+      "Use the synchronous API for both jobs, because batching adds no value for either"
+    ],
+    "correct": [1],
+    "explanation": "The Batches API saves 50% but can take up to 24 hours with no guaranteed latency. That suits the weekend job and not a check someone is waiting on.",
+    "whyWrong": {
+      "0": "Batch processing is not suitable for a blocking pre-merge step, since there is no latency guarantee.",
+      "2": "This reverses the fit. The blocking job needs fast replies and the weekend job can wait.",
+      "3": "The weekend job tolerates delay, so it gives up a 50% saving for nothing."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-27",
+    "scenario": "S2",
+    "domain": "D5",
+    "task": "5.1",
+    "type": "multi",
+    "select": 2,
+    "stem": "During a long migration session, earlier turns were condensed into a running summary. The summary now says 'there are some limits and a deadline,' but the original constraints were an order cap of 500 items, a 30-second payment timeout, and a 14 March deadline. Claude's later code ignores them. Which TWO changes best prevent this? (Select two.)",
+    "options": [
+      "Keep the exact constraints (numbers, dates, stated requirements) in a persistent facts block included in every prompt, outside the summarized history",
+      "Summarize more aggressively so more room is left for new work",
+      "Place the facts only in the middle of the summary, among the other details",
+      "Change the summarization step so it keeps numerical values, dates, and stated requirements exactly as given",
+      "Ask Claude at the start of each turn to restate the limits from memory"
+    ],
+    "correct": [0, 3],
+    "explanation": "Progressive summarization tends to turn exact numbers and dates into vague wording. Keeping those facts in a separate block and making the summary preserve them stops the loss.",
+    "whyWrong": {
+      "1": "More compression makes the loss of exact values worse.",
+      "2": "Models can overlook information in the middle of long inputs. Key facts belong at the start or in their own block.",
+      "4": "Claude can only restate what is still in context, and the summary has already lost the values."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-28",
+    "scenario": "S2",
+    "domain": "D5",
+    "task": "5.1",
+    "type": "single",
+    "select": 1,
+    "stem": "A custom MCP tool used from Claude Code returns a build record with 45 fields per lookup, but only five fields (id, status, failing_step, duration, commit) matter for debugging. After about 15 lookups, sessions fill with irrelevant data and Claude's answers degrade. What is the best fix?",
+    "options": [
+      "Switch the session to plan mode before running lookups",
+      "Add a CLAUDE.md line telling Claude to ignore the 40 irrelevant fields",
+      "Start a new session after every lookup and re-enter the key facts by hand",
+      "Change the tool to return only the relevant fields before the results enter context"
+    ],
+    "correct": [3],
+    "explanation": "Tool results accumulate in context and use tokens out of proportion to their value. Trimming to the relevant fields at the source keeps context for useful information.",
+    "whyWrong": {
+      "0": "Plan mode does not change how much data a tool returns.",
+      "1": "Claude still receives all 45 fields, so the tokens are spent even if it ignores them.",
+      "2": "This throws away session context and adds manual work. Trimming the output is simpler."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-29",
+    "scenario": "S2",
+    "domain": "D5",
+    "task": "5.3",
+    "type": "single",
+    "select": 1,
+    "stem": "A refactoring tool has a coordinator that spawns four subagents, one per service. In one run, a subagent's test-runner call times out. The subagent returns only 'Operation failed,' and the coordinator aborts the whole refactor, throwing away three completed services. What is the best redesign?",
+    "options": [
+      "Have the subagent retry transient failures locally, and if it cannot recover, return structured error context: failure type, what was attempted, partial results, and possible alternatives",
+      "Have the subagent return an empty result marked as success so the coordinator can continue",
+      "Have the coordinator restart all four subagents from scratch whenever any one reports a failure",
+      "Have each subagent write errors to a shared log that the coordinator reads after all work is finished"
+    ],
+    "correct": [0],
+    "explanation": "Local retry handles transient problems. Structured error context lets the coordinator decide whether to retry, use partial results, or try something else, without losing finished work.",
+    "whyWrong": {
+      "1": "Hiding a failure as a success suppresses the error, and the coordinator would treat the service as done.",
+      "2": "This wastes the finished work, which is the current problem in a different form.",
+      "3": "The coordinator learns of failures only after the work is over, so it cannot recover during the run."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2a-30",
+    "scenario": "S2",
+    "domain": "D5",
+    "task": "5.5",
+    "type": "single",
+    "select": 1,
+    "stem": "Your team lets Claude Code generate unit tests, and an audit shows 97% of them are accurate overall. A manager wants to drop human review for tests where Claude reports high confidence. What is the best next step before reducing review?",
+    "options": [
+      "Drop review for all high-confidence tests, since 97% is above the team's target",
+      "Drop review for tests above 90% self-reported confidence and re-check after a month",
+      "Measure accuracy by test type and code area, and sample high-confidence tests with stratified random sampling to find weak segments and new error patterns",
+      "Ask Claude to re-rate its confidence a second time and automate only tests rated high both times"
+    ],
+    "correct": [2],
+    "explanation": "An overall 97% can hide poor accuracy on certain test types or code areas. Checking each segment, and sampling high-confidence outputs in each, shows whether it is safe to reduce review.",
+    "whyWrong": {
+      "0": "The aggregate figure may mask weak segments, so removing review everywhere is risky.",
+      "1": "Self-reported confidence has not been calibrated against labeled results, so the threshold is a guess.",
+      "3": "Asking twice does not calibrate confidence against real accuracy."
+    },
+    "source": "original"
+  }
+]

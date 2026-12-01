@@ -1,0 +1,696 @@
+[
+  {
+    "id": "s6a-01",
+    "scenario": "S6",
+    "domain": "D1",
+    "task": "1.1",
+    "type": "single",
+    "select": 1,
+    "stem": "Your extraction agent can call lookup_vendor_record to resolve vendor names while it reads invoices. In 9% of runs the pipeline stores a half-finished result, because the loop exits as soon as a response contains a text block (the model often writes a short note before it calls the tool). What change fixes this most directly?",
+    "options": [
+      "End the loop as soon as the response contains any text block, since the model has then presented its answer.",
+      "Cap the loop at three iterations and store whatever extraction exists when the cap is reached.",
+      "Continue the loop while stop_reason is \"tool_use\", append each tool result to the history, and finish when stop_reason is \"end_turn\".",
+      "Scan the assistant text for the phrase \"extraction complete\" and end the loop only when it appears."
+    ],
+    "correct": [2],
+    "explanation": "The stop_reason field tells you whether the model wants a tool run or is done. Looping on \"tool_use\" and stopping on \"end_turn\" uses the real signal. Text content and fixed caps are not reliable completion signals.",
+    "whyWrong": {
+      "0": "This is the bug. Text can appear in a response that also asks for a tool call.",
+      "1": "An arbitrary cap cuts off runs that need more steps and is not a real stop condition.",
+      "3": "Parsing natural language for a stop signal is fragile. The model may word it differently."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-02",
+    "scenario": "S6",
+    "domain": "D1",
+    "task": "1.3",
+    "type": "single",
+    "select": 1,
+    "stem": "A coordinator agent extracts line items from purchase orders, then spawns a validation subagent with the prompt \"Validate the extraction.\" The subagent keeps answering that it has nothing to check, or it invents line items. What is the most effective fix?",
+    "options": [
+      "Put the source document text and the extracted JSON directly in the validation subagent's prompt.",
+      "Add \"Task\" to the validation subagent's allowedTools so it can read the coordinator's conversation.",
+      "Ask the validation subagent to reuse what the earlier extraction subagent remembers from its own run.",
+      "Tell the subagent in its system prompt that it inherits the coordinator's conversation history."
+    ],
+    "correct": [0],
+    "explanation": "Subagents start with isolated context. They only know what is in their prompt. Passing the document and the extraction explicitly gives the subagent something to validate.",
+    "whyWrong": {
+      "1": "allowedTools with \"Task\" lets a coordinator spawn subagents. It does not give anyone access to the coordinator's history.",
+      "2": "Subagent invocations do not share memory with each other.",
+      "3": "Saying it inherits history does not make it true. The history is simply not there."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-03",
+    "scenario": "S6",
+    "domain": "D1",
+    "task": "1.5",
+    "type": "single",
+    "select": 1,
+    "stem": "Your extraction agent reads from three backends through MCP tools. One returns dates as Unix timestamps, one as ISO 8601 strings, and one as \"MM/DD/YY\". Even with a prompt telling the agent to normalize dates, 7% of stored records have inconsistent date formats. Which change gives a guaranteed fix?",
+    "options": [
+      "Extend the system prompt with a detailed table of every date format the three backends can return.",
+      "Add few-shot examples of each date format being converted to ISO 8601.",
+      "Add a second Claude call after extraction whose only job is to reformat dates.",
+      "Add a PostToolUse hook that converts every tool result's dates to ISO 8601 before the model sees them."
+    ],
+    "correct": [3],
+    "explanation": "A PostToolUse hook runs in code on every tool result. It changes the data before the model processes it, so the result is the same every time. Prompts and examples only make the right output more likely.",
+    "whyWrong": {
+      "0": "A longer prompt still depends on the model following it every time.",
+      "1": "Few-shot examples improve odds but cannot guarantee compliance.",
+      "2": "This adds another model call with the same chance of error, plus extra cost."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-04",
+    "scenario": "S6",
+    "domain": "D2",
+    "task": "2.1",
+    "type": "single",
+    "select": 1,
+    "stem": "Your pipeline exposes extract_invoice_data (\"Extracts data from a document\") and extract_receipt_data (\"Extracts data from a document\"). Logs show that about a third of receipts are sent to the invoice tool. What is the most effective first step?",
+    "options": [
+      "Merge both tools into one extract_any_document tool that decides internally which schema to apply.",
+      "Rewrite both descriptions to state the expected inputs, example documents, and when to use each tool instead of the other.",
+      "Add a routing layer that checks each file for the word \"receipt\" and pre-selects the tool.",
+      "Add eight few-shot examples of receipts and invoices to the system prompt."
+    ],
+    "correct": [1],
+    "explanation": "The model picks tools mostly from their descriptions. These two descriptions are identical, so the model cannot tell them apart. Clear descriptions with boundaries fix the root cause for very little effort.",
+    "whyWrong": {
+      "0": "Merging can work but is far more effort than a first step needs, and it moves the same ambiguity inside the tool.",
+      "2": "A keyword router is over-built and breaks on documents that do not use that word.",
+      "3": "Examples add prompt length and do not repair the unclear descriptions."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-05",
+    "scenario": "S6",
+    "domain": "D2",
+    "task": "2.1",
+    "type": "single",
+    "select": 1,
+    "stem": "To improve invoice handling, someone added this system prompt line: \"Whenever a document mentions a total, use calculate_totals.\" Since then the agent also calls calculate_totals on HR memos that mention \"total headcount\" and on shipping notes that mention \"total weight\". What should you do?",
+    "options": [
+      "Remove calculate_totals from the agent so it cannot be misused.",
+      "Add ten few-shot examples of memos where calculate_totals must not be called.",
+      "Reword the system prompt to drop the keyword trigger, and describe in the tool's own description that it applies to monetary invoice and receipt totals only.",
+      "Force calculate_totals with tool_choice on every request so the behavior is at least consistent."
+    ],
+    "correct": [2],
+    "explanation": "Keyword-sensitive wording in a system prompt can create tool links the author did not intend. Review the prompt, remove the trigger, and put the boundary in the tool description where the model looks when choosing.",
+    "whyWrong": {
+      "0": "The tool is needed for real invoices. Removing it fixes a different problem.",
+      "1": "Examples treat the symptom and leave the misleading prompt line in place.",
+      "3": "Forcing the tool makes the misuse happen on every request."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-06",
+    "scenario": "S6",
+    "domain": "D2",
+    "task": "2.3",
+    "type": "single",
+    "select": 1,
+    "stem": "Your system receives mixed uploads and defines three extraction tools: extract_invoice, extract_receipt, and extract_contract. The document type is not known in advance. About 5% of the time, the model answers in plain text (\"This looks like an invoice\") instead of calling a tool, and the downstream parser fails. What is the best change?",
+    "options": [
+      "Set tool_choice to \"any\" so the model must call one of the extraction tools, while still choosing which one.",
+      "Set tool_choice to \"auto\" so the model can decide when a tool is needed.",
+      "Force extract_invoice with tool_choice, because invoices are the most common upload.",
+      "Add a sentence to the system prompt saying the model must never reply with plain text."
+    ],
+    "correct": [0],
+    "explanation": "tool_choice \"any\" guarantees a tool call and lets the model pick the right schema. That fits the unknown-document-type case.",
+    "whyWrong": {
+      "1": "\"auto\" is the setting that allows a text reply. It is the current problem.",
+      "2": "Forcing one tool would push receipts and contracts through the invoice schema.",
+      "3": "A prompt instruction is probabilistic. The setting gives a guarantee."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-07",
+    "scenario": "S6",
+    "domain": "D2",
+    "task": "2.3",
+    "type": "single",
+    "select": 1,
+    "stem": "Your pipeline must always run extract_metadata (document type, language, page count) before enrichment tools such as match_to_catalog. In 6% of requests the model goes straight to match_to_catalog and works with guessed metadata. Which approach guarantees the order?",
+    "options": [
+      "Set tool_choice to \"any\" on the first request so a tool is always called.",
+      "Write \"always call extract_metadata first\" in capital letters at the top of the system prompt.",
+      "Remove the enrichment tools until the metadata step has been confirmed in a separate service call.",
+      "Force extract_metadata on the first request with tool_choice {\"type\": \"tool\", \"name\": \"extract_metadata\"}, then run the enrichment steps in follow-up turns."
+    ],
+    "correct": [3],
+    "explanation": "Forced tool selection makes the model call a specific named tool. Doing that on the first turn guarantees the metadata step comes first. Later turns can then use the enrichment tools.",
+    "whyWrong": {
+      "0": "\"any\" guarantees some tool call, not which one. It could still be match_to_catalog.",
+      "1": "Emphasis in a prompt can still be ignored in some runs.",
+      "2": "This builds extra infrastructure when a single request setting does the job."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-08",
+    "scenario": "S6",
+    "domain": "D2",
+    "task": "2.3",
+    "type": "single",
+    "select": 1,
+    "stem": "A single extraction agent was given 18 tools: document readers, two OCR engines, a web search, an email sender, a calendar, and several database tools. It now picks the wrong OCR engine and sometimes sends emails while extracting. Which fix is most appropriate?",
+    "options": [
+      "Add a long system prompt section that ranks all 18 tools by priority.",
+      "Give the extraction agent only the four or five tools its role needs, and leave the email and calendar tools to other agents.",
+      "Add few-shot examples showing the correct tool for each of the 18 tools.",
+      "Set tool_choice to \"any\" so the agent always commits to a tool."
+    ],
+    "correct": [1],
+    "explanation": "Too many tools makes each choice harder and invites misuse of tools outside the agent's job. Scoping the tool set to the role improves selection reliability.",
+    "whyWrong": {
+      "0": "A ranking adds more to read and does not shrink the choice the model faces.",
+      "2": "Eighteen sets of examples is heavy, and the agent still has tools it should not have.",
+      "3": "\"any\" forces a call and does nothing about picking the right one."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-09",
+    "scenario": "S6",
+    "domain": "D2",
+    "task": "2.3",
+    "type": "multi",
+    "select": 2,
+    "stem": "Your validation subagent checks extracted vendor details. It sometimes calls a general web_search tool to \"verify\" vendor addresses, which is outside its role and returns noisy results. You still want address checks to be quick for common cases. Which two changes should you make? (Select two.)",
+    "options": [
+      "Keep web_search but tell the subagent in its system prompt that it is off limits.",
+      "Remove the general web_search tool from the validation subagent's tool set.",
+      "Set tool_choice to \"auto\" so the subagent decides when search is really needed.",
+      "Give it a narrow verify_vendor_address tool for the frequent check, and send harder cases back through the coordinator.",
+      "Merge the validation and extraction subagents into one agent that holds all tools."
+    ],
+    "correct": [1, 3],
+    "explanation": "Remove the tool that does not belong to the role. Then add a small, scoped tool for the common need so the subagent is not stuck. Rare complex cases go through the coordinator.",
+    "whyWrong": {
+      "0": "A prompt rule still leaves the tool available and the misuse possible.",
+      "2": "\"auto\" is already the freedom that lets it call search.",
+      "4": "A single agent with every tool brings back the too-many-tools problem."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-10",
+    "scenario": "S6",
+    "domain": "D2",
+    "task": "2.5",
+    "type": "single",
+    "select": 1,
+    "stem": "You are using Claude Code to rename the extraction field vendor_name to supplier_name. Schemas, prompts, validators, and downstream mappers across a large repository may reference it, and you do not know which files. What is the best way to find them?",
+    "options": [
+      "Use Glob with the pattern **/*vendor_name* to list every file that needs changing.",
+      "Read every file in the repository first, then decide which ones mention the field.",
+      "Use Grep to search file contents for vendor_name, then Read the matching files to follow how it is used.",
+      "Try an Edit on the files most likely to contain it and keep going until Edit stops failing."
+    ],
+    "correct": [2],
+    "explanation": "Grep searches file contents, which is what you need to find where a field name appears. Reading only the matches keeps the work focused.",
+    "whyWrong": {
+      "0": "Glob matches file names and paths, not the text inside files.",
+      "1": "Reading everything wastes effort and context when a content search is available.",
+      "3": "Guessing leaves out files you did not guess and gives no complete list."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-11",
+    "scenario": "S6",
+    "domain": "D4",
+    "task": "4.1",
+    "type": "single",
+    "select": 1,
+    "stem": "Your contract extraction prompt says \"Flag a field for review only if you are highly confident it is wrong.\" Reviewers report that 45% of flags are fine, while real errors still slip through unflagged. Which change is most likely to improve precision?",
+    "options": [
+      "Replace the sentence with explicit criteria: flag a field when its value is not found in the text, or when two passages give conflicting values. Do not flag formatting-only differences.",
+      "Change the wording to \"flag only if you are extremely confident\".",
+      "Add a numeric rule: \"only flag when your confidence is above 95%\".",
+      "Add a second model pass that rates each flag and drops the weaker half."
+    ],
+    "correct": [0],
+    "explanation": "Specific categorical criteria tell the model exactly what to flag and what to skip. General words about confidence do not change what the model counts as an error.",
+    "whyWrong": {
+      "1": "Stronger wording about confidence is still a vague instruction.",
+      "2": "A confidence number is self-reported and not calibrated, so it filters poorly.",
+      "3": "This adds cost and complexity before the prompt itself has been fixed."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-12",
+    "scenario": "S6",
+    "domain": "D4",
+    "task": "4.1",
+    "type": "single",
+    "select": 1,
+    "stem": "Your extractor labels each data-quality issue as critical, major, or minor, and the labels drive routing. The same problem (for example, a missing tax ID) is labelled critical in one run and minor in the next, so the routing is unstable. What is the most effective fix?",
+    "options": [
+      "Add the instruction \"be consistent with your severity labels across runs\".",
+      "Ask the model to give a confidence score for each label and route low-confidence labels to review.",
+      "Run each document three times and keep the majority label.",
+      "Define each severity level with explicit criteria and a concrete example of an issue at that level."
+    ],
+    "correct": [3],
+    "explanation": "Consistent labels come from clear definitions with concrete examples for each level. The model then has a rule to apply instead of a feeling.",
+    "whyWrong": {
+      "0": "The model has no rule for what each level means, so asking for consistency does not help.",
+      "1": "Self-reported confidence does not fix unclear definitions.",
+      "2": "Voting triples the cost and hides the unclear criteria instead of fixing them."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-13",
+    "scenario": "S6",
+    "domain": "D4",
+    "task": "4.1",
+    "type": "single",
+    "select": 1,
+    "stem": "Your extractor attaches review flags to each record. The address-mismatch flag is wrong about 60% of the time, while the total-mismatch flag is right about 95% of the time. Reviewers have started ignoring all flags, including the accurate ones. What is the best immediate action?",
+    "options": [
+      "Lower the model's temperature so flags become more conservative.",
+      "Temporarily turn off the address-mismatch flag while you rewrite its criteria, and keep the accurate flag types.",
+      "Keep all flags, but add a note in the review UI that some flags are unreliable.",
+      "Turn off all flags until the address criteria are fixed, to be fair to every category."
+    ],
+    "correct": [1],
+    "explanation": "A noisy category damages trust in the good ones. Disabling just that category restores confidence while you improve its prompt. The accurate flags keep providing value.",
+    "whyWrong": {
+      "0": "Being more conservative is a vague change and is not shown to improve precision for one category.",
+      "2": "A warning label leaves the noise in place, and reviewers keep ignoring flags.",
+      "3": "This throws away the accurate total-mismatch flags for no reason."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-14",
+    "scenario": "S6",
+    "domain": "D4",
+    "task": "4.3",
+    "type": "single",
+    "select": 1,
+    "stem": "Your extraction prompt asks Claude to \"respond with valid JSON only\". About 3% of responses fail to parse: a trailing comma, a missing brace, or text before the JSON. Which change most reliably eliminates these parse failures?",
+    "options": [
+      "Add a repair step that uses regular expressions to fix common JSON mistakes.",
+      "Retry up to five times whenever parsing fails.",
+      "Define an extraction tool whose input is your JSON schema, and read the structured data from the tool_use response.",
+      "Repeat the JSON-only instruction at the end of the prompt, in capital letters."
+    ],
+    "correct": [2],
+    "explanation": "Tool use with a JSON schema is the most reliable way to get schema-compliant output. It removes JSON syntax errors at the source.",
+    "whyWrong": {
+      "0": "Repair code is brittle and keeps growing as new mistakes show up.",
+      "1": "Retries cost more and still do not guarantee valid syntax.",
+      "3": "More emphasis is still a request, not a guarantee."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-15",
+    "scenario": "S6",
+    "domain": "D4",
+    "task": "4.3",
+    "type": "single",
+    "select": 1,
+    "stem": "Your schema marks purchase_order_number as required. Many supplier invoices have no PO number, and for those the model returns plausible but made-up numbers like \"PO-10234\". What should you change?",
+    "options": [
+      "Make purchase_order_number optional or nullable, so the model can return null when the document has none.",
+      "Keep it required and add a prompt line telling the model never to invent values.",
+      "Keep it required and add a regular expression that rejects numbers not in your PO database.",
+      "Remove the field from the schema and ask for it in a separate prompt."
+    ],
+    "correct": [0],
+    "explanation": "A required field pushes the model to fill it even when the data is missing. An optional or nullable field gives an honest way to say there is no value.",
+    "whyWrong": {
+      "1": "The schema still demands a value, so the model is under pressure to supply one.",
+      "2": "This catches some fakes later but leaves the cause in place and adds an integration dependency.",
+      "3": "A separate prompt has the same fabrication problem and loses the field from the schema."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-16",
+    "scenario": "S6",
+    "domain": "D4",
+    "task": "4.3",
+    "type": "single",
+    "select": 1,
+    "stem": "Your schema has a document_category enum with invoice, receipt, and purchase_order. New customers upload credit notes and delivery slips, which the model forces into the closest listed value. Some documents are also too unclear to classify. How should you adjust the schema?",
+    "options": [
+      "Change document_category to a free-text string with no enum.",
+      "Add a new enum value each time a new document type appears and redeploy.",
+      "Keep the enum as is and ask the model to choose the nearest value.",
+      "Add \"other\" with a detail string field for new types, and an \"unclear\" value for ambiguous documents."
+    ],
+    "correct": [3],
+    "explanation": "An \"other\" value plus a detail field lets the model report new categories without mislabeling them. An \"unclear\" value covers ambiguous cases. You can later promote common \"other\" types into the enum.",
+    "whyWrong": {
+      "0": "Free text loses the fixed values downstream systems depend on.",
+      "1": "This reacts after wrong data has already been stored.",
+      "2": "Forcing the nearest value is how the mislabeling happens."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-17",
+    "scenario": "S6",
+    "domain": "D4",
+    "task": "4.3",
+    "type": "multi",
+    "select": 2,
+    "stem": "After moving to tool use with a strict JSON schema, parse errors dropped to zero. But 4% of invoices still come back schema-valid with line items that do not add up to the invoice total. Which two actions address this? (Select two.)",
+    "options": [
+      "Extract a calculated_total next to the stated_total, and flag records where they differ.",
+      "Add more required fields to the schema so the model has to be more careful.",
+      "Add a code-level check that sums the line items and compares them with the total.",
+      "Force the extraction tool with tool_choice so the schema is always applied.",
+      "Add a JSON syntax repair step before validation."
+    ],
+    "correct": [0, 2],
+    "explanation": "Schemas catch syntax problems, not meaning problems. A sum check and a calculated-versus-stated comparison find the discrepancy so it can be flagged or corrected.",
+    "whyWrong": {
+      "1": "More required fields do not make the numbers consistent, and can encourage made-up values.",
+      "3": "The schema is already being applied. The errors are about meaning.",
+      "4": "Syntax is already fine. This solves a problem you no longer have."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-18",
+    "scenario": "S6",
+    "domain": "D4",
+    "task": "4.3",
+    "type": "single",
+    "select": 1,
+    "stem": "Your schema defines invoice_date as a string and phone as a string. The sources write dates as \"3rd March '24\", \"03/04/24\" and \"2024-03-03\", and phone numbers in many styles. The output is schema-valid but downstream matching fails on the inconsistent formats. What is the best fix?",
+    "options": [
+      "Tighten the schema with a regular expression and reject every response that does not match.",
+      "Add format normalization rules to the prompt next to the schema, such as ISO 8601 for dates and E.164 for phone numbers.",
+      "Store the values as they come and have every downstream system parse all possible formats.",
+      "Switch tool_choice to \"any\" so the model pays more attention to the schema."
+    ],
+    "correct": [1],
+    "explanation": "The schema fixes the structure. Normalization rules in the prompt tell the model how to write the values, so messy source formats come out consistent.",
+    "whyWrong": {
+      "0": "Rejecting responses only produces more failures. The model was never told the target format.",
+      "2": "This pushes the problem into every downstream consumer.",
+      "3": "tool_choice controls whether a tool is called, not how values are formatted."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-19",
+    "scenario": "S6",
+    "domain": "D4",
+    "task": "4.5",
+    "type": "single",
+    "select": 1,
+    "stem": "You run two workloads. One re-extracts 60,000 archived invoices every night for a report read the next morning. The other pre-fills form fields while a clerk waits after uploading a document. Which API approach fits best?",
+    "options": [
+      "Use the Message Batches API for both, to get the 50% cost saving everywhere.",
+      "Use the synchronous API for both, because batch has no guaranteed latency.",
+      "Use the Message Batches API for the nightly run and the synchronous API for the clerk's upload.",
+      "Use the synchronous API for the nightly run and the Message Batches API for the clerk's upload."
+    ],
+    "correct": [2],
+    "explanation": "Batch is cheaper and suits work that can wait. The clerk is blocked while waiting, so that call needs a fast synchronous response.",
+    "whyWrong": {
+      "0": "Batch can take up to 24 hours and has no latency guarantee, so it cannot serve a waiting user.",
+      "1": "This pays full price for a nightly job that can easily wait.",
+      "3": "This is backwards. It makes the clerk wait and spends more on the nightly job."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-20",
+    "scenario": "S6",
+    "domain": "D4",
+    "task": "4.5",
+    "type": "single",
+    "select": 1,
+    "stem": "Your contract says every document must have its extraction ready within 30 hours of arrival. You will use the Message Batches API, which can take up to 24 hours per batch. Documents wait to be collected into the next submission. Which submission schedule is the only one that guarantees the 30-hour limit?",
+    "options": [
+      "Submit a batch every 4 hours.",
+      "Submit a batch every 8 hours.",
+      "Submit a batch every 12 hours.",
+      "Submit one batch every 24 hours."
+    ],
+    "correct": [0],
+    "explanation": "The worst case is waiting for the next submission plus 24 hours of processing. With 4-hour windows that is 4 + 24 = 28 hours, which is within 30. The longer windows give 32, 36 and 48 hours.",
+    "whyWrong": {
+      "1": "8 + 24 = 32 hours in the worst case, which breaks the 30-hour limit.",
+      "2": "12 + 24 = 36 hours in the worst case.",
+      "3": "24 + 24 = 48 hours in the worst case."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-21",
+    "scenario": "S6",
+    "domain": "D4",
+    "task": "4.5",
+    "type": "single",
+    "select": 1,
+    "stem": "A nightly batch of 5,000 documents finishes with 100 failed requests. You can see from the results that most of the failed ones were very long documents that exceeded the context limit. What is the best way to recover?",
+    "options": [
+      "Resubmit the entire batch of 5,000 documents unchanged and hope the limit is not hit again.",
+      "Move all 5,000 documents to the synchronous API so failures can be seen immediately.",
+      "Truncate every long document to the first pages and resubmit just those.",
+      "Use the custom_id values to find the failed documents, split the oversized ones into chunks, and resubmit only those."
+    ],
+    "correct": [3],
+    "explanation": "The custom_id on each request lets you match results to source documents. You then resubmit only the failures and change what caused them, here by chunking.",
+    "whyWrong": {
+      "0": "This repeats the work and the same failures happen again.",
+      "1": "It gives up the batch cost saving for the 4,900 documents that were fine.",
+      "2": "Truncation loses the later pages, so data would be missing."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-22",
+    "scenario": "S6",
+    "domain": "D4",
+    "task": "4.5",
+    "type": "multi",
+    "select": 2,
+    "stem": "Your extraction currently lets Claude call a lookup_vendor tool partway through each request. You want to move the overnight run to the Message Batches API. Which two statements are correct for this move? (Select two.)",
+    "options": [
+      "Each request can carry a custom_id, so responses can be matched back to the source documents.",
+      "Claude can call lookup_vendor during a batch request and receive the result within that same request.",
+      "Batch results are guaranteed within one hour, so the output can feed a same-day report.",
+      "The vendor lookup has to move outside the batch request, because a batch request cannot run tools mid-request.",
+      "Batch is the right choice for the approval check that blocks a user waiting on screen."
+    ],
+    "correct": [0, 3],
+    "explanation": "Batch requests are single-shot. They cannot run a tool and return its result mid-request, so the lookup must happen before or after. The custom_id field is how you match responses to documents.",
+    "whyWrong": {
+      "1": "Batch does not support multi-turn tool calling inside one request.",
+      "2": "Batch has a window of up to 24 hours and no guaranteed latency.",
+      "4": "Batch suits work that can wait. A blocking check needs the synchronous API."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-23",
+    "scenario": "S6",
+    "domain": "D5",
+    "task": "5.1",
+    "type": "single",
+    "select": 1,
+    "stem": "A final summarization step receives per-section extraction results from a 120-page contract, concatenated in order. The summary reliably covers the first and last sections but often leaves out obligations found in the middle sections. What is the best fix?",
+    "options": [
+      "Ask the model to \"be thorough and cover every section\" in the final prompt.",
+      "Put a key-findings summary at the start of the input, and organize the detailed results under explicit section headers.",
+      "Run the summarization twice and keep whichever output is longer.",
+      "Append the same results a second time at the end of the prompt."
+    ],
+    "correct": [1],
+    "explanation": "Models handle the start and end of long inputs better than the middle. A key-findings summary at the beginning and clear section headers reduce that position effect.",
+    "whyWrong": {
+      "0": "A general request does not change how position affects attention.",
+      "2": "Longer is not more complete, and this doubles the cost.",
+      "3": "Repeating the whole input adds length and tokens without organizing it."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-24",
+    "scenario": "S6",
+    "domain": "D5",
+    "task": "5.1",
+    "type": "single",
+    "select": 1,
+    "stem": "In a long review session, an analyst gives exact facts: invoice total $14,250.00, due date 2025-03-31, PO 88213. After the history is summarized to save space, later answers say \"about $14k, due end of March\", and a downstream check fails. What should you change?",
+    "options": [
+      "Summarize more often so each summary is shorter and fresher.",
+      "Ask the model in each turn to \"remember the exact numbers from earlier\".",
+      "Keep exact transactional facts in a persistent case-facts block included in every prompt, outside the summarized history.",
+      "Stop summarizing and send the full raw history of every earlier tool result in each request."
+    ],
+    "correct": [2],
+    "explanation": "Summaries tend to turn exact numbers and dates into vague wording. A case-facts block holds the exact values and stays unchanged while the rest of the history is condensed.",
+    "whyWrong": {
+      "0": "More summarizing means more chances to blur the values.",
+      "1": "The numbers are already gone from the summary, so there is nothing to remember.",
+      "3": "This fills the context with bulk and does not scale for a long session."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-25",
+    "scenario": "S6",
+    "domain": "D5",
+    "task": "5.1",
+    "type": "single",
+    "select": 1,
+    "stem": "While extracting from 200 documents in one session, the agent calls lookup_vendor, which returns 45 fields per vendor. Only five fields (id, legal name, tax ID, country, status) matter to the extraction. Context fills quickly and later answers get worse. What is the best change?",
+    "options": [
+      "Trim each lookup_vendor result to the five relevant fields before it is added to the context.",
+      "Increase the limit of tokens in each reply so the model can handle more.",
+      "Tell the model to ignore the 40 unneeded fields in each result.",
+      "Stop calling lookup_vendor and let the model infer vendor details from the document."
+    ],
+    "correct": [0],
+    "explanation": "Verbose tool results use tokens out of proportion to their value. Cutting each result to the relevant fields keeps the context for what matters.",
+    "whyWrong": {
+      "1": "A larger reply limit does not shrink the input that is filling the context.",
+      "2": "The ignored fields still take up space in the context.",
+      "3": "The lookup gives verified data. Guessing would make accuracy worse."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-26",
+    "scenario": "S6",
+    "domain": "D5",
+    "task": "5.3",
+    "type": "single",
+    "select": 1,
+    "stem": "A subagent extracts line items using an OCR tool. When the OCR service times out, the subagent returns an empty line_items list marked as success. The coordinator reports \"no line items found\" for 3% of documents, and nobody retries them. What is the best change?",
+    "options": [
+      "Have the coordinator retry every document with an empty list, three times each.",
+      "Return a generic status \"extraction unavailable\" for any failure.",
+      "Stop the whole run when any document hits an OCR timeout.",
+      "Return a structured error with the failure type, the OCR call attempted, and any partial results, kept separate from a genuine empty result."
+    ],
+    "correct": [3],
+    "explanation": "An access failure and a valid empty result mean different things. A structured error lets the coordinator retry the first and accept the second.",
+    "whyWrong": {
+      "0": "This also retries documents that truly have no line items, and the coordinator still cannot tell the cases apart.",
+      "1": "A generic status hides what failed, what was tried, and what can be recovered.",
+      "2": "One timeout would block thousands of good documents."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-27",
+    "scenario": "S6",
+    "domain": "D5",
+    "task": "5.3",
+    "type": "multi",
+    "select": 2,
+    "stem": "In a multi-agent extraction pipeline, a subagent sometimes meets failures such as OCR timeouts and unreadable pages. Which two behaviors give the coordinator the best chance to recover well? (Select two.)",
+    "options": [
+      "Return a status of \"extraction unavailable\" so the coordinator knows something went wrong.",
+      "Retry transient failures, such as timeouts, locally before reporting anything upward.",
+      "Stop the whole run on the first failed document so no partial output is shipped.",
+      "Return an empty fields list as a successful result so the coordinator never stalls.",
+      "For failures it cannot resolve, report the failure type, what was attempted, and any partial results."
+    ],
+    "correct": [1, 4],
+    "explanation": "Handle simple transient problems where they happen. For the rest, send up enough detail for the coordinator to choose a next step.",
+    "whyWrong": {
+      "0": "A generic status hides the details the coordinator needs to decide.",
+      "2": "Ending everything on a single failure wastes the work that succeeded.",
+      "3": "Returning an empty success hides the error, and data goes missing silently."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-28",
+    "scenario": "S6",
+    "domain": "D5",
+    "task": "5.5",
+    "type": "single",
+    "select": 1,
+    "stem": "Your extraction system reports 97% overall field accuracy. Management wants to cut human review for everything the model marks as high confidence. Before you agree, what is the most important step?",
+    "options": [
+      "Raise the confidence threshold slightly and cut review, since 97% is already high.",
+      "Analyze accuracy by document type and by field, to check that no segment (such as handwritten receipts) is far below the average.",
+      "Ask the model to double check its own high-confidence outputs in the same session.",
+      "Increase the test set size so the overall figure becomes more precise."
+    ],
+    "correct": [1],
+    "explanation": "An overall figure can hide weak spots. A rare document type or a hard field might be much worse than the average. Check each segment before you reduce review.",
+    "whyWrong": {
+      "0": "This acts on the average and leaves any weak segment unchecked.",
+      "2": "Self-review in the same session is less likely to catch the model's own errors.",
+      "3": "A larger sample makes the average more precise but still hides segment differences."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-29",
+    "scenario": "S6",
+    "domain": "D5",
+    "task": "5.5",
+    "type": "single",
+    "select": 1,
+    "stem": "You now auto-approve extractions whose confidence is above the threshold, and humans review only the rest. A month later you worry that errors in the auto-approved group are going unseen, and that new kinds of mistakes may appear. What should you add?",
+    "options": [
+      "Review only the lowest-confidence 5% of the rest in more depth.",
+      "Raise the threshold so fewer extractions are auto-approved.",
+      "Regularly review a stratified random sample of the auto-approved extractions, by document type and field, to measure error rates and spot new patterns.",
+      "Review the 50 most recent auto-approved extractions each week."
+    ],
+    "correct": [2],
+    "explanation": "A stratified random sample of the auto-approved group gives an unbiased error rate for each segment. It also shows new error patterns that confidence scores never flagged.",
+    "whyWrong": {
+      "0": "This looks only at the group that already gets review, not the one you worry about.",
+      "1": "It reduces exposure but gives no measurement of the error rate in the remaining group.",
+      "3": "The latest 50 are not random or spread across types, so they can miss whole segments."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s6a-30",
+    "scenario": "S6",
+    "domain": "D5",
+    "task": "5.5",
+    "type": "single",
+    "select": 1,
+    "stem": "Your reviewers can handle about 300 of the 2,000 daily extractions. You want their time to go to the records most likely to be wrong, including documents whose sources contradict each other. Which design is best?",
+    "options": [
+      "Have the model output field-level confidence scores, calibrate review thresholds on a labeled validation set, and route low-confidence or contradictory documents to reviewers.",
+      "Use the raw confidence the model reports for each whole document and review everything below 0.9.",
+      "Pick a random 15% of documents each day for review.",
+      "Send the longest documents to reviewers, since long documents have the most errors."
+    ],
+    "correct": [0],
+    "explanation": "Field-level scores show which fields need attention. Calibrating them on labeled data makes the thresholds mean something. Contradictory sources are a good reason to send a record to a person.",
+    "whyWrong": {
+      "1": "Uncalibrated self-reported scores can be badly off, and one score per document hides weak fields.",
+      "2": "Random picks ignore where the risk is. Random sampling is for measuring quality, not for routing.",
+      "3": "Length is an unproven guess and misses short but contradictory or unclear documents."
+    },
+    "source": "original"
+  }
+]

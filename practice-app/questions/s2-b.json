@@ -1,0 +1,697 @@
+[
+  {
+    "id": "s2b-01",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.2",
+    "type": "single",
+    "select": 1,
+    "stem": "Your team built a /codebase-audit skill that scans a 900-file monorepo and prints several thousand lines of findings. After each run, developers complain that the main Claude Code session is cluttered and later answers get worse. You want to keep the skill's on-demand workflow but stop its output from polluting the main conversation. What should you change?",
+    "options": [
+      "Add a line to the project CLAUDE.md asking Claude to keep audit output short and to ignore it afterwards",
+      "Set context: fork in the skill's SKILL.md frontmatter so the skill runs in an isolated sub-agent context",
+      "Move the skill from .claude/skills/ into ~/.claude/skills/ so that each developer runs it separately",
+      "Split the audit into five smaller skills and ask developers to run them one after another in the same session"
+    ],
+    "correct": [1],
+    "explanation": "The context: fork option runs the skill in its own isolated sub-agent context. The verbose output stays there, and the main session keeps only the result. This fixes the cause of the clutter without changing how developers invoke the skill.",
+    "whyWrong": {
+      "0": "A prompt request does not stop the output from entering the main context. Claude would still have to read all of it.",
+      "2": "Where the skill file lives changes who can use it, not where its output goes. The output would still fill the main session.",
+      "3": "Five skills in the same session would add up to the same large output. Nothing is isolated."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-02",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.2",
+    "type": "single",
+    "select": 1,
+    "stem": "The team shares a project skill, /gen-docs, stored in .claude/skills/. One developer wants her own version that writes docs in a different tone and adds extra sections. She does not want her changes to affect teammates who pull the repository. What is the best approach?",
+    "options": [
+      "Edit the shared SKILL.md in the repository and tell teammates to ignore the extra sections",
+      "Create a branch with the edited skill and keep it unmerged so that the shared version stays unchanged",
+      "Create a personal variant in ~/.claude/skills/ and give it a different name from the shared skill",
+      "Put her tone preferences in the project-level CLAUDE.md so that they apply whenever the skill runs"
+    ],
+    "correct": [2],
+    "explanation": "Personal skills in ~/.claude/skills/ are not shared through version control. Using a different name avoids clashing with the shared skill. Teammates are unaffected.",
+    "whyWrong": {
+      "0": "Editing the shared file changes it for everyone who pulls. That is exactly what she wants to avoid.",
+      "1": "An unmerged branch is a heavy workaround. It also forces her to keep rebasing it, and the personal skill still has no proper home.",
+      "3": "Project-level CLAUDE.md is shared with the whole team. Her preferences would apply to every developer."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-03",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.2",
+    "type": "single",
+    "select": 1,
+    "stem": "You are writing a /scaffold-tests skill that should only create new test files. During a trial run, the skill also edited production source files and ran shell commands that deleted a fixtures folder. You need a guarantee that the skill cannot take these actions while it runs. What is the most direct fix?",
+    "options": [
+      "Configure allowed-tools in the skill's frontmatter to limit it to the file-writing operations it needs",
+      "Add a sentence to the skill body saying never to modify production files or to delete anything",
+      "Move the skill to ~/.claude/skills/ so that only its author can trigger it by accident",
+      "Add the same warning to the root CLAUDE.md so that it is always loaded alongside the skill"
+    ],
+    "correct": [0],
+    "explanation": "The allowed-tools frontmatter restricts which tools a skill can use while it runs. That limits the destructive actions by configuration, not by hoping Claude follows instructions.",
+    "whyWrong": {
+      "1": "A written instruction is guidance. It can still be ignored, so it is not a guarantee.",
+      "2": "Moving the skill only changes who can run it. It does not limit what the skill can do.",
+      "3": "This is the same prompt-only approach as option B, only placed in a different file. It gives no guarantee."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-04",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.2",
+    "type": "single",
+    "select": 1,
+    "stem": "Your team's /new-endpoint skill needs a resource name and an HTTP method to work. New developers often invoke it with no arguments, and Claude then guesses values or produces a generic stub. You want developers to be prompted for the required parameters at invocation time. What should you add?",
+    "options": [
+      "A section in the project CLAUDE.md listing the required parameters for every skill the team uses",
+      "A longer description in the skill body explaining to Claude that it must never guess any values",
+      "A separate /new-endpoint-help command that developers must read before they run the skill",
+      "An argument-hint entry in the skill's frontmatter showing the parameters the skill expects"
+    ],
+    "correct": [3],
+    "explanation": "The argument-hint frontmatter option tells developers which parameters the skill expects when they invoke it without arguments. It puts the prompt at the exact point of use.",
+    "whyWrong": {
+      "0": "CLAUDE.md is always loaded context. It adds tokens every session and does not prompt the developer at invocation.",
+      "1": "Claude can be told not to guess, but the developer still is not shown which parameters to provide.",
+      "2": "A separate help command depends on developers remembering to run it first. It does not prompt at invocation."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-05",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.2",
+    "type": "single",
+    "select": 1,
+    "stem": "Your team has a 40-step release checklist that only matters when someone is cutting a release, about twice a month. A developer proposes pasting the whole checklist into the root CLAUDE.md so that Claude always knows it. Meanwhile, coding standards like naming and error handling apply to every task. How should you organize this?",
+    "options": [
+      "Put both the release checklist and the coding standards into skills that developers invoke on demand",
+      "Put the release checklist in a skill invoked on demand and keep the universal coding standards in CLAUDE.md",
+      "Put both into CLAUDE.md, because Claude can ignore the sections that do not apply to the task at hand",
+      "Put the release checklist in CLAUDE.md and put the coding standards into a skill, since standards change less"
+    ],
+    "correct": [1],
+    "explanation": "Skills are for task-specific workflows that you invoke when needed. CLAUDE.md is for always-loaded universal standards. The checklist is rare and task-specific. The standards apply to everything.",
+    "whyWrong": {
+      "0": "Universal standards in a skill would only apply when someone remembers to invoke it. They need to be always present.",
+      "2": "Loading the 40-step checklist in every session wastes context on a task that comes up twice a month.",
+      "3": "This reverses the right placement. The rare checklist would load every time and the universal standards might be missed."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-06",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.2",
+    "type": "multi",
+    "select": 2,
+    "stem": "You are building a /brainstorm-refactors skill. It explores several alternative designs for a module. The alternatives are speculative, and you do not want them cluttering the main conversation. The skill should also not be able to change any files while it explores. Which two configuration choices in the skill's SKILL.md best meet these needs? (Select two.)",
+    "options": [
+      "Set context: fork so that the skill runs in an isolated sub-agent context",
+      "Add an argument-hint so that developers must supply a module name before the skill runs",
+      "Set allowed-tools to read-only operations so that the skill cannot write or delete files",
+      "Move the skill into the root CLAUDE.md so that its rules are always present in the session",
+      "Move the skill into ~/.claude/commands/ so that the exploration happens in a personal command"
+    ],
+    "correct": [0, 2],
+    "explanation": "context: fork isolates the exploratory output from the main session. Restricting allowed-tools to read-only operations stops the skill from changing files. Together they meet both needs.",
+    "whyWrong": {
+      "1": "An argument-hint helps developers supply inputs. It does not isolate output or restrict actions.",
+      "3": "CLAUDE.md is always-loaded context. It would add the brainstorming rules to every session and would isolate nothing.",
+      "4": "A personal command is not shared with teammates and does not isolate the exploration or limit tools."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-07",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.4",
+    "type": "single",
+    "select": 1,
+    "stem": "A production alert shows a NullPointerException in OrderTotals.applyDiscount(). The stack trace points to line 88, where a discount object can be null for guest checkouts. The fix is a null check in that one method. How should you use Claude Code for this task?",
+    "options": [
+      "Enter plan mode and ask Claude to map every caller of applyDiscount() before making any change",
+      "Enter plan mode and ask Claude to propose three alternative fixes so that the team can vote on them",
+      "Spawn an Explore subagent to read the whole checkout module and report back before editing",
+      "Use direct execution and give Claude the stack trace and the context needed to make the fix"
+    ],
+    "correct": [3],
+    "explanation": "This is a single-file bug fix with a clear stack trace and a well-understood scope. Direct execution is the right fit. Planning would add overhead without reducing risk.",
+    "whyWrong": {
+      "0": "Mapping all callers is design work for a large change. A null check in one method does not need it.",
+      "1": "There is one obvious fix. Generating alternatives for a vote adds effort and delays the fix.",
+      "2": "An Explore subagent is for verbose discovery on large tasks. Here the location is already known from the trace."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-08",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.4",
+    "type": "single",
+    "select": 1,
+    "stem": "Your team must migrate from an old HTTP client library to a new one. A search shows 47 files call the old library, and they use it in several different ways, including custom retry wrappers. You want to avoid rework from dependencies discovered late. What is the best way to use Claude Code?",
+    "options": [
+      "Use plan mode to investigate usages and design the migration, then switch to direct execution to carry out the plan",
+      "Use direct execution file by file in alphabetical order and fix problems as each file's tests fail",
+      "Use direct execution with one long upfront prompt that lists the exact change to make in every file",
+      "Use plan mode for the whole task, including every edit, and never leave it until the migration is finished"
+    ],
+    "correct": [0],
+    "explanation": "A migration across 45+ files with varied usage patterns is a large, multi-file change. Plan mode lets Claude explore safely and design first. Direct execution then implements the agreed plan.",
+    "whyWrong": {
+      "1": "Going file by file reveals dependencies late, and that causes the costly rework you want to avoid.",
+      "2": "A prompt that lists every change assumes you already know the answer without exploring the code.",
+      "3": "Plan mode is for investigation and design. The implementation is done in direct execution after the plan is agreed."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-09",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.4",
+    "type": "single",
+    "select": 1,
+    "stem": "You are planning a restructuring that first needs a broad discovery phase. Claude must read through hundreds of files to understand the module layout before it can design anything. In earlier attempts, the discovery output filled the context window, and the design phase started with little room left. What should you do?",
+    "options": [
+      "Ask Claude to read only the first 50 lines of each file so that discovery output stays small",
+      "Skip discovery and ask Claude to design from the directory names alone, then correct it later",
+      "Use the Explore subagent for discovery so that the verbose output is isolated and only a summary returns",
+      "Run discovery and design in the same session and trust that the context window is large enough"
+    ],
+    "correct": [2],
+    "explanation": "The Explore subagent isolates verbose discovery output and returns a summary. The main conversation keeps its room for the design phase.",
+    "whyWrong": {
+      "0": "Truncating every file loses the information that discovery needs, and the rest of the output still lands in the main context.",
+      "1": "Directory names alone do not show real dependencies. The design would rest on guesses.",
+      "3": "This repeats the earlier attempt that already ran out of room."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-10",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.4",
+    "type": "single",
+    "select": 1,
+    "stem": "You need to add real-time notifications to your application. One option uses a managed message broker that needs new infrastructure and ops work. Another uses WebSockets from the existing servers. A third polls the database. Each has different infrastructure requirements and tradeoffs. How should you start the task with Claude Code?",
+    "options": [
+      "Pick the managed broker from experience and use direct execution to build it right away",
+      "Use plan mode to explore the codebase and evaluate the approaches before choosing one",
+      "Use direct execution to build all three options quickly and then keep the one that works best",
+      "Use direct execution with the polling option first because it is the simplest, then revisit later"
+    ],
+    "correct": [1],
+    "explanation": "Several valid approaches with different infrastructure needs is a classic reason to use plan mode. You can explore the code and compare the options before committing to changes.",
+    "whyWrong": {
+      "0": "This commits to one approach before exploring how it fits the codebase and the infrastructure.",
+      "2": "Building all three is far more work than evaluating them in a plan, and it leaves code to throw away.",
+      "3": "Choosing for simplicity alone skips the design decision. It risks rework if polling does not meet the needs."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-11",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.4",
+    "type": "single",
+    "select": 1,
+    "stem": "A ticket asks you to reject sign-up dates in the future. The change is one conditional in the existing validateSignup() function, with one new test. Which approach is proportionate?",
+    "options": [
+      "Enter plan mode, explore the whole sign-up flow and write a design document before touching the code",
+      "Spawn an Explore subagent to catalog every validation function in the project and summarize them",
+      "Use direct execution because the change is well scoped and the intended behavior is clear",
+      "Enter plan mode so that Claude can compare date libraries and choose the best one for validation"
+    ],
+    "correct": [2],
+    "explanation": "Adding a single validation check to one function is a simple, well-scoped change. Direct execution is appropriate, and a plan would only add overhead.",
+    "whyWrong": {
+      "0": "A design document for a one-conditional change is too much process for the size of the task.",
+      "1": "Cataloging every validation function is discovery work that this change does not need.",
+      "3": "No library choice is involved. The task is one comparison of dates in an existing function."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-12",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.4",
+    "type": "multi",
+    "select": 2,
+    "stem": "Your team is deciding how to run three upcoming tasks with Claude Code: (1) fix a typo in an error message in one file, (2) restructure a payment module into separate services with shared interfaces, (3) rename a constant used in a single file. Which two statements describe the correct choice? (Select two.)",
+    "options": [
+      "Use plan mode for all three tasks, because planning is always safer than acting directly",
+      "Use direct execution for the typo fix, because the change is simple and clearly scoped",
+      "Use direct execution for the payment restructuring and let the service boundaries emerge as you edit",
+      "Use plan mode for the payment restructuring, because it has architectural decisions and many files",
+      "Use direct execution for the payment restructuring but switch to plan mode only if tests fail"
+    ],
+    "correct": [1, 3],
+    "explanation": "Simple, well-scoped changes such as a typo fix suit direct execution. Large, architectural, multi-file changes such as the payment restructuring suit plan mode. Each task gets the mode that matches its complexity.",
+    "whyWrong": {
+      "0": "Plan mode on trivial tasks adds overhead with no benefit. The mode should match the task.",
+      "2": "Letting boundaries emerge during edits finds dependencies late and risks costly rework.",
+      "4": "The complexity is known up front. Waiting for failures means the rework has already started."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-13",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.6",
+    "type": "single",
+    "select": 1,
+    "stem": "You added a CI job that runs claude \"review this pull request\" on each PR. The job hangs until the pipeline times out, with the log showing that it is waiting for input. What is the correct fix?",
+    "options": [
+      "Run Claude Code with the -p flag so that it runs in non-interactive mode and does not wait for input",
+      "Pipe the word yes into the process so that any prompt that appears is answered automatically",
+      "Raise the pipeline timeout from 10 to 30 minutes so that Claude has time to finish its work",
+      "Set the --output-format json flag, which switches Claude Code out of interactive mode on its own"
+    ],
+    "correct": [0],
+    "explanation": "The -p (or --print) flag runs Claude Code non-interactively. That is what automated pipelines need, and it prevents the hang.",
+    "whyWrong": {
+      "1": "Auto-answering prompts is fragile and may approve things you did not intend. The real problem is running in interactive mode.",
+      "2": "A longer timeout only makes the hang last longer. Claude is waiting for input that never comes.",
+      "3": "The output format flag changes how results are formatted. The -p flag is what makes the run non-interactive."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-14",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.6",
+    "type": "single",
+    "select": 1,
+    "stem": "Your CI job posts Claude's review as one big comment. The team wants each finding posted as an inline comment on the right line, and the posting script keeps failing when it tries to parse Claude's free-text review. What should you change?",
+    "options": [
+      "Add a prompt line asking Claude to format each finding as file:line - message on its own line",
+      "Write a regular expression that extracts file names and line numbers from the free-text review",
+      "Run a second Claude call that converts the review text into JSON before the script reads it",
+      "Run Claude Code with --output-format json and --json-schema describing the findings structure"
+    ],
+    "correct": [3],
+    "explanation": "The --output-format json and --json-schema flags enforce structured output in CI. The result is machine-parseable findings that a script can post as inline comments.",
+    "whyWrong": {
+      "0": "A format request in the prompt is still free text. It can drift and break the parser again.",
+      "1": "A regular expression over free text is brittle. It breaks whenever the wording changes.",
+      "2": "A second model call adds cost and another possible failure. The structure can be enforced at the source."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-15",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.6",
+    "type": "single",
+    "select": 1,
+    "stem": "In your workflow, the same Claude Code session writes a feature and then is asked to review its own changes. Reviews rarely find problems, yet bugs are reaching production. You want the review step to catch more subtle issues. What should you do?",
+    "options": [
+      "Ask the same session to review again with a stricter prompt that tells it to be more critical",
+      "Run the review in a separate, independent Claude Code instance that has not seen the generation session",
+      "Ask the same session to list its own assumptions first and then review the code against that list",
+      "Tell the same session to only report findings that it rates at high confidence to cut the noise"
+    ],
+    "correct": [1],
+    "explanation": "A session that generated the code keeps its earlier reasoning. It is less likely to question its own decisions. An independent instance reviews the changes without that context and catches more.",
+    "whyWrong": {
+      "0": "A stricter prompt does not remove the retained reasoning context from generation. The session still tends to agree with itself.",
+      "2": "Listing assumptions is still done inside the same context. The session is still anchored to its earlier decisions.",
+      "3": "A confidence filter would hide findings. It does not make the reviewer better at questioning its own work."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-16",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.6",
+    "type": "single",
+    "select": 1,
+    "stem": "Your CI review runs again every time a developer pushes a new commit to an open PR. Developers complain that Claude posts the same comments again, including ones they already fixed or discussed. How do you reduce the duplicates?",
+    "options": [
+      "Run the review only on the first commit of each PR and skip all later pushes",
+      "Delete all earlier bot comments before each run so that the PR looks clean again",
+      "Include the prior review findings in context and ask Claude to report only new or still-unaddressed issues",
+      "Lower the number of findings Claude may post per run to three so that duplicates matter less"
+    ],
+    "correct": [2],
+    "explanation": "When prior findings are included in context, Claude can tell which issues were already raised. Instructing it to report only new or still-unaddressed issues avoids duplicate comments.",
+    "whyWrong": {
+      "0": "Skipping later pushes means new problems in later commits are never reviewed.",
+      "1": "Deleting old comments removes the history developers use. Claude would also still repeat the same findings.",
+      "3": "A cap does not stop repeats. The same three comments could appear again each time."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-17",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.6",
+    "type": "single",
+    "select": 1,
+    "stem": "Your CI job asks Claude to generate tests for changed modules. Reviewers report that about a third of the suggested test scenarios are already covered by the existing suite. What is the most effective change?",
+    "options": [
+      "Provide the module's existing test files in context so that generation avoids scenarios already covered",
+      "Ask Claude to generate twice as many scenarios so that more of the useful ones are included",
+      "Tell Claude in the prompt to avoid obvious tests without showing it what already exists",
+      "Add a script that deletes generated tests whose names resemble the names of existing tests"
+    ],
+    "correct": [0],
+    "explanation": "Claude cannot avoid duplicates it cannot see. Putting the existing test files in context lets it propose only scenarios that are not yet covered.",
+    "whyWrong": {
+      "1": "More output means more duplicates. It does not fix the missing information.",
+      "2": "Without seeing the suite, Claude has to guess what counts as obvious. The duplicates will continue.",
+      "3": "Matching names is a weak signal. Duplicates often have different names, and useful tests may share names."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-18",
+    "scenario": "S2",
+    "domain": "D3",
+    "task": "3.6",
+    "type": "multi",
+    "select": 2,
+    "stem": "Generated tests from your CI-invoked Claude Code are often low-value: they use ad hoc setup and test trivial getters. You want to improve quality through CLAUDE.md, which CI-invoked Claude Code reads for project context. Which two items should you document there? (Select two.)",
+    "options": [
+      "The testing standards and the criteria for what makes a test valuable in this project",
+      "A list of every developer's personal editor settings and shortcuts for the repository",
+      "The full text of all existing test files, copied in so that Claude can read them",
+      "The CI provider's login credentials so that Claude can open the pipeline dashboard",
+      "The available fixtures and the conventions for using them in new tests"
+    ],
+    "correct": [0, 4],
+    "explanation": "CLAUDE.md provides project context to CI-invoked Claude Code. Testing standards and valuable-test criteria reduce low-value output. Documenting the available fixtures stops ad hoc setup.",
+    "whyWrong": {
+      "1": "Personal editor settings have no effect on test quality and do not belong in shared project context.",
+      "2": "Copying whole test files bloats the always-loaded context. Existing tests are better supplied for the specific module being tested.",
+      "3": "Credentials do not belong in CLAUDE.md. They are also unrelated to test quality."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-19",
+    "scenario": "S2",
+    "domain": "D1",
+    "task": "1.2",
+    "type": "single",
+    "select": 1,
+    "stem": "You built a coordinator with the Claude Agent SDK that handles code-change requests. It spawns a documentation subagent after a refactoring subagent finishes. The documentation subagent writes generic docs that ignore the renamed classes and the new module layout. The refactoring results were only in the coordinator's conversation. What is the most likely fix?",
+    "options": [
+      "Give the documentation subagent a larger context window so that it can find the earlier work",
+      "Let the refactoring subagent send its results to the documentation subagent directly",
+      "Include the refactoring results explicitly in the documentation subagent's prompt from the coordinator",
+      "Instruct the documentation subagent to read the coordinator's conversation history before it writes"
+    ],
+    "correct": [2],
+    "explanation": "Subagents work with isolated context. They do not inherit the coordinator's conversation. The coordinator must pass the needed results in the subagent's prompt.",
+    "whyWrong": {
+      "0": "A bigger window does not give the subagent access to a conversation it never received.",
+      "1": "In a hub-and-spoke design, communication goes through the coordinator for observability and consistent error handling.",
+      "3": "The subagent has no access to the coordinator's history. Telling it to read the history cannot work."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-20",
+    "scenario": "S2",
+    "domain": "D1",
+    "task": "1.2",
+    "type": "single",
+    "select": 1,
+    "stem": "Your coordinator always runs four subagents for every request: refactor, test-generate, document and security-scan. Many requests are small, such as updating a README typo, and still take 20 minutes and cost the full pipeline. What should you change?",
+    "options": [
+      "Have the coordinator analyze each request and choose which subagents to invoke based on what it needs",
+      "Remove the security-scan and test-generate subagents so that the pipeline is shorter for everybody",
+      "Run all four subagents in parallel so that every request finishes in the time of the slowest one",
+      "Add a rule that the coordinator must stop after the refactor subagent for any request under ten words"
+    ],
+    "correct": [0],
+    "explanation": "A good coordinator analyzes the request and selects only the subagents it needs. It does not route everything through the full pipeline. Small requests then skip the unneeded work.",
+    "whyWrong": {
+      "1": "Removing subagents would drop needed checks on large changes. The issue is selection, not capability.",
+      "2": "Parallel runs save time but still do the unnecessary work and pay its cost.",
+      "3": "A word-count rule is a poor proxy for complexity. A short request can still need tests or a scan."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-21",
+    "scenario": "S2",
+    "domain": "D1",
+    "task": "1.4",
+    "type": "single",
+    "select": 1,
+    "stem": "Your orchestration of Claude Code opens a pull request after generating code. Logs show that in 8% of runs the agent opens the PR without running the test step first, even though your system prompt says tests must pass before opening a PR. Untested code is reaching reviewers. What change best fixes this?",
+    "options": [
+      "Rewrite the system prompt in capital letters to stress that the test step is mandatory every time",
+      "Add a programmatic gate that blocks the open-PR step until the test step has returned a passing result",
+      "Add few-shot examples showing the agent running tests before every PR, including for tiny changes",
+      "Add a classifier that predicts which requests are risky and enables the PR tool only for safe ones"
+    ],
+    "correct": [1],
+    "explanation": "The required order is a prerequisite for a critical step. Programmatic enforcement gives a deterministic guarantee. Prompt instructions have a non-zero failure rate.",
+    "whyWrong": {
+      "0": "Stronger wording is still a prompt. It still relies on the model complying every time.",
+      "2": "Few-shot examples improve the odds but still rely on probabilistic compliance.",
+      "3": "A classifier controls which tools are available. It does not enforce the order of the steps."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-22",
+    "scenario": "S2",
+    "domain": "D1",
+    "task": "1.6",
+    "type": "single",
+    "select": 1,
+    "stem": "Your team asks Claude Code to review a pull request that changes 14 files in one pass. The review goes deep on some files, skips others, and sometimes flags a pattern as a problem in one file while approving the same pattern in another. What is the most effective restructuring?",
+    "options": [
+      "Ask for the review in one pass but tell Claude to give every file equal attention",
+      "Move to a larger context window so that all 14 files can be read at the same time",
+      "Run the one-pass review three times and keep only the findings that appear in all three",
+      "Review each file in its own local pass and then run a separate pass for cross-file issues"
+    ],
+    "correct": [3],
+    "explanation": "Splitting the review into per-file local passes plus a cross-file integration pass avoids attention dilution. It also removes the contradictory findings. Each pass has a focused job.",
+    "whyWrong": {
+      "0": "Asking for equal attention does not change the structure that causes uneven depth.",
+      "1": "A bigger window does not fix the dilution. The model still spreads attention thinly across 14 files.",
+      "2": "Repeating a diluted review three times costs more and drops valid findings that appear only once."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-23",
+    "scenario": "S2",
+    "domain": "D1",
+    "task": "1.6",
+    "type": "single",
+    "select": 1,
+    "stem": "You inherit a legacy codebase with almost no tests and are told to add comprehensive tests using Claude Code. The structure is unfamiliar and some modules depend on others in ways nobody has documented. What is the best decomposition approach?",
+    "options": [
+      "Map the code structure first, identify high-impact areas, and build a prioritized plan that adapts as dependencies appear",
+      "Generate tests for the files in alphabetical order so that coverage grows in a predictable way",
+      "Ask Claude to write a fixed ten-step plan up front and follow it exactly with no changes later",
+      "Start with the largest file and write tests for it until its coverage is complete, then continue"
+    ],
+    "correct": [0],
+    "explanation": "An open-ended task needs adaptive decomposition. First map the structure and find the high-impact areas. Then make a prioritized plan that changes as new dependencies are found.",
+    "whyWrong": {
+      "1": "Alphabetical order ignores impact and dependencies. Effort could go to unimportant files first.",
+      "2": "A fixed plan cannot react to dependencies discovered along the way. Open-ended tasks need a plan that adapts.",
+      "3": "Size does not equal importance. It also ignores how modules depend on each other."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-24",
+    "scenario": "S2",
+    "domain": "D4",
+    "task": "4.2",
+    "type": "single",
+    "select": 1,
+    "stem": "Your team uses Claude Code to review generated code. Detailed instructions describe the desired comment format, but the output varies: some comments have no location, some skip severity, and some omit a suggested fix. Developers cannot act on them consistently. What is the most effective improvement?",
+    "options": [
+      "Add more rules to the instructions describing each field in even greater detail",
+      "Ask Claude to double-check its own comment format before it posts each review",
+      "Add a few targeted examples showing the exact format: location, issue, severity and suggested fix",
+      "Post-process each comment with a script that adds default values for the missing fields"
+    ],
+    "correct": [2],
+    "explanation": "When detailed instructions alone give inconsistent output, few-shot examples are the most effective fix. Showing the exact format with location, issue, severity and suggested fix makes the output consistent.",
+    "whyWrong": {
+      "0": "More description is the approach that has already been tried and has not produced consistency.",
+      "1": "A self-check is another instruction. It does not show Claude what the target format looks like.",
+      "3": "Default values would hide missing information with made-up content, such as a fake severity."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-25",
+    "scenario": "S2",
+    "domain": "D4",
+    "task": "4.4",
+    "type": "single",
+    "select": 1,
+    "stem": "Developers dismiss about 30% of the findings from your Claude Code review. You suspect that certain kinds of code constructs trigger most of the false positives, but findings only carry a message and a severity, so you cannot see a pattern. What should you add to the structured findings?",
+    "options": [
+      "A free-text field where developers explain why they dismissed each individual finding",
+      "A detected_pattern field naming the code construct that triggered each finding, for later analysis",
+      "A field with Claude's own confidence from 1 to 10 so that you can filter out the lower ones",
+      "A counter of how many times each developer dismissed findings so that you can find the careless ones"
+    ],
+    "correct": [1],
+    "explanation": "A detected_pattern field records which code construct triggered the finding. When developers dismiss findings, you can group the dismissals by pattern and see which patterns cause false positives.",
+    "whyWrong": {
+      "0": "Free-text reasons are hard to analyze at scale, and they depend on developers taking the time to write them.",
+      "2": "Self-reported confidence is poorly calibrated. It does not tell you which constructs cause the false positives.",
+      "3": "Counting dismissals per person measures behavior, not which code constructs the review misreads."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-26",
+    "scenario": "S2",
+    "domain": "D4",
+    "task": "4.6",
+    "type": "multi",
+    "select": 2,
+    "stem": "A Claude Code session generates a large change across 12 files. You want a review process that catches subtle issues and avoids contradictory findings. Which two practices should you adopt? (Select two.)",
+    "options": [
+      "Review with a second, independent Claude instance that does not have the generator's reasoning context",
+      "Ask the generating session to review its own change and turn on extended thinking for the review",
+      "Add a line to the generation prompt telling Claude to write code that it will find easy to approve",
+      "Review the whole 12-file change in one pass so that the reviewer sees every file at once",
+      "Split the review into focused per-file passes plus a separate cross-file pass for data flow"
+    ],
+    "correct": [0, 4],
+    "explanation": "An independent instance has no reasoning context from generation, so it is more likely to question the decisions. Per-file passes plus a cross-file integration pass avoid attention dilution and contradictions.",
+    "whyWrong": {
+      "1": "The same session keeps its generation reasoning. Extended thinking does not remove it, and independent review is more effective.",
+      "2": "This is not a review at all. It biases the code toward approval and catches nothing.",
+      "3": "One pass over many files dilutes attention and can produce contradictory findings."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-27",
+    "scenario": "S2",
+    "domain": "D5",
+    "task": "5.2",
+    "type": "single",
+    "select": 1,
+    "stem": "A developer asks Claude Code to \"update the config loader to read the new timeout setting.\" A search finds three different modules that each define a config loader, and nothing in the request identifies which one is meant. What should Claude do?",
+    "options": [
+      "Choose the loader with the most recent commit, since that is probably the one in active use",
+      "Update all three loaders so that the new setting is available whichever one the team meant",
+      "Choose the loader whose name is the closest match to the words in the request and proceed",
+      "Ask the developer which loader is meant, listing the three candidates with their paths"
+    ],
+    "correct": [3],
+    "explanation": "When a search returns several plausible matches, the right move is to ask for clarification. Choosing by a heuristic risks changing the wrong code. Listing the candidates makes the answer quick.",
+    "whyWrong": {
+      "0": "Recent commits are a guess about intent. The wrong module could be changed without anyone noticing.",
+      "1": "Changing all three makes unrequested edits in modules that may be unrelated and creates cleanup work.",
+      "2": "Name similarity is a heuristic. It does not establish which loader the developer meant."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-28",
+    "scenario": "S2",
+    "domain": "D5",
+    "task": "5.4",
+    "type": "single",
+    "select": 1,
+    "stem": "During a three-hour session exploring a large codebase, Claude Code starts giving inconsistent answers and refers to \"typical patterns\" for services instead of the specific classes it found earlier. You do not want to lose the findings so far. What is the best way to counteract this?",
+    "options": [
+      "Have Claude keep a scratchpad file of key findings and refer to it when answering later questions",
+      "Repeat the original question at the end of every message so that Claude stays focused",
+      "Switch to a new session and ask Claude to rediscover everything from the beginning",
+      "Tell Claude to stop using general knowledge and to only mention classes that it can name"
+    ],
+    "correct": [0],
+    "explanation": "These are signs of context degradation in a long session. A scratchpad file stores the key findings outside the conversation. Claude can read it again and stay specific.",
+    "whyWrong": {
+      "1": "Repeating the question does not restore the specific findings that have faded from context.",
+      "2": "Rediscovering everything wastes the work already done and leads to the same degradation later.",
+      "3": "An instruction cannot bring back details that are no longer reliably in context."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-29",
+    "scenario": "S2",
+    "domain": "D5",
+    "task": "5.4",
+    "type": "multi",
+    "select": 2,
+    "stem": "You are tracing how refunds flow through a large codebase. The main session is filling up with verbose search and file-read output from the exploration, and you still have several phases of work left. Which two actions best protect the main session's context? (Select two.)",
+    "options": [
+      "Read every file in the repository first so that all the information is available later",
+      "Spawn subagents to investigate specific questions, such as tracing refund flow dependencies, and return summaries",
+      "Disable the Grep tool so that Claude produces less search output in the session",
+      "Ask Claude to repeat every earlier finding at the start of each new message in the session",
+      "Use /compact to reduce context usage when the session fills with verbose discovery output"
+    ],
+    "correct": [1, 4],
+    "explanation": "Subagents isolate the verbose exploration output, so the main agent keeps high-level coordination. The /compact command reduces context use when discovery output has filled the session.",
+    "whyWrong": {
+      "0": "Reading everything upfront fills the context with the most verbose material and makes the problem worse.",
+      "2": "Without Grep, Claude loses its best way to find entry points. It would have to read more files instead.",
+      "3": "Repeating findings in every message adds tokens. It does not free any context."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s2b-30",
+    "scenario": "S2",
+    "domain": "D5",
+    "task": "5.6",
+    "type": "single",
+    "select": 1,
+    "stem": "You use Claude Code to write API documentation from three sources: the README, the code, and a wiki page. The README says the request timeout is 30 seconds. The code sets it to 60 seconds. The wiki page, last edited two years ago, says 45 seconds. The docs currently show one number with no explanation. What is the best way to handle this?",
+    "options": [
+      "Pick the value in the code, show it as the timeout and drop the other two without a note",
+      "Average the three values and document a timeout of 45 seconds to stay neutral",
+      "Show all three values with their sources and dates, and flag the conflict for a maintainer to resolve",
+      "Use the README value because documentation files are written to describe the intended behavior"
+    ],
+    "correct": [2],
+    "explanation": "Conflicting values from credible sources should be shown with their source attribution, not chosen arbitrarily. Dates help explain differences, such as an old wiki page. Someone can then decide what is right.",
+    "whyWrong": {
+      "0": "The code value may well be right, but dropping the others silently hides the conflict and its sources.",
+      "1": "An average is a number that no source states. It could be wrong and looks authoritative.",
+      "3": "Choosing the README by assumption is arbitrary. The code may be what actually runs."
+    },
+    "source": "original"
+  }
+]

@@ -1,0 +1,547 @@
+[
+  {
+    "id": "s4a-01", "scenario": "S4", "domain": "D1", "task": "1.1", "type": "single", "select": 1,
+    "stem": "Your codebase-exploration agent runs an agentic loop built on the Claude Agent SDK. In about 10% of sessions it stops after a message such as 'Let me check the auth module next' and never runs the tool it announced, because your loop treats any assistant text as the final answer. What's the most effective fix?",
+    "options": [
+      "End the loop only when the response contains a completion phrase such as 'Task complete', and instruct the model in the system prompt to always finish with it.",
+      "Continue the loop while stop_reason is 'tool_use', execute the requested tools, and end it only when stop_reason is 'end_turn'.",
+      "Set a fixed cap of 15 iterations per session and treat the last response as the final answer when the cap is reached.",
+      "Add a second model call after every turn that reads the text and classifies whether the agent sounds finished."
+    ],
+    "correct": [1],
+    "explanation": "The stop_reason field tells you exactly what the model wants next. 'tool_use' means run the tool and loop again. 'end_turn' means the model is done. Reading the text is not a reliable signal, because the model often writes text before it calls a tool.",
+    "whyWrong": {
+      "0": "This relies on the model remembering a magic phrase. It is a text signal again, and it can fail in either direction.",
+      "2": "An arbitrary cap is a safety net, not the stopping rule. It would cut off long tasks and still end early or late for the wrong reasons.",
+      "3": "This adds cost and a new source of error to guess something the API already reports in stop_reason."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-02", "scenario": "S4", "domain": "D1", "task": "1.1", "type": "single", "select": 1,
+    "stem": "Your agent explores a legacy repository. It calls Grep for 'LegacyAuth', but on the next iteration it asks for the same Grep again and repeats this until your iteration limit. Reviewing your loop code, you find that each request sends the original user message and the assistant's tool_use turn, but never sends the Grep output back. What's the best fix?",
+    "options": [
+      "Raise the iteration limit so the agent has more attempts to find the answer on its own.",
+      "Add a system prompt line telling the agent never to repeat a search it has already made.",
+      "Append each tool result to the conversation history before the next request so the model can reason from what the search returned.",
+      "Cache Grep results in the application and have code choose the next search pattern, bypassing the model."
+    ],
+    "correct": [2],
+    "explanation": "The model only knows what is in the conversation. If the tool result is never added, the model has no idea what the search found. Adding the result lets it decide the next step.",
+    "whyWrong": {
+      "0": "More iterations just repeat the same blind search more times.",
+      "1": "The agent cannot know what it already searched for if the result is missing. The prompt does not fix the missing data.",
+      "3": "This replaces model-driven decisions with a fixed sequence. It is more work and it does not fix the real bug."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-03", "scenario": "S4", "domain": "D1", "task": "1.3", "type": "single", "select": 1,
+    "stem": "You build a coordinator agent for your developer-productivity tool that should delegate codebase questions to a code-explorer subagent defined with an AgentDefinition. In testing, the coordinator answers everything itself and never spawns the subagent, even when a question matches the subagent's description. The coordinator's allowedTools lists Read, Grep, and Glob. What's the most likely fix?",
+    "options": [
+      "Add 'Task' to the coordinator's allowedTools so it can invoke subagents.",
+      "Rewrite the code-explorer's system prompt to be longer and more detailed.",
+      "Move the AgentDefinition into CLAUDE.md so the coordinator loads it at startup.",
+      "Give the coordinator the Bash tool so it can start the subagent as a separate process."
+    ],
+    "correct": [0],
+    "explanation": "Subagents are started with the Task tool. If 'Task' is not in the coordinator's allowedTools, the coordinator cannot spawn any subagent, so it does the work itself.",
+    "whyWrong": {
+      "1": "The subagent's own prompt does not matter if the coordinator is not allowed to call it.",
+      "2": "CLAUDE.md holds project instructions. It is not where subagent definitions are loaded for an SDK coordinator.",
+      "3": "Subagents are spawned through the Task tool, not by launching processes from Bash."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-04", "scenario": "S4", "domain": "D1", "task": "1.3", "type": "multi", "select": 2,
+    "stem": "Your coordinator must investigate the auth, billing, and notifications modules of an unfamiliar monolith, then hand the results to a boilerplate-generator subagent. Earlier exploration found that the team uses a repository pattern and a custom Result type. Which two actions are correct? (Select two.)",
+    "options": [
+      "Emit the three exploration Task calls in a single coordinator response so the subagents run in parallel.",
+      "Rely on the boilerplate-generator inheriting the coordinator's conversation history, so it already knows the repository pattern.",
+      "Spawn each exploration subagent in a separate turn so each can read the memory of the one before it.",
+      "Put the discovered conventions and the exploration findings directly in the boilerplate-generator's prompt.",
+      "Keep the conventions only in the coordinator's system prompt and tell the subagent to ask the coordinator when it needs them."
+    ],
+    "correct": [0, 3],
+    "explanation": "Several Task calls in one response run in parallel. Subagents start with an empty context, so everything they need must be written into their prompt.",
+    "whyWrong": {
+      "1": "Subagents do not inherit the coordinator's history. They only know what is in their prompt.",
+      "2": "Subagents do not share memory between invocations, and separate turns would only make it slower.",
+      "4": "The subagent has no way to see the coordinator's system prompt and is not set up to ask follow-up questions. The context must be passed up front."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-05", "scenario": "S4", "domain": "D1", "task": "1.5", "type": "single", "select": 1,
+    "stem": "Your agent calls three MCP tools. The deploy-history tool returns Unix timestamps, the ticket tool returns ISO 8601 strings, and the build tool returns numeric status codes (0, 1, 2). The agent sometimes misorders events and misreads build state. What is the most reliable fix?",
+    "options": [
+      "Add a paragraph to the system prompt listing every format and how to convert it.",
+      "Add few-shot examples showing the agent converting each format by hand.",
+      "Rewrite each MCP server so that all of them emit one common format.",
+      "Add a PostToolUse hook that normalizes timestamps and status codes before the model sees the results."
+    ],
+    "correct": [3],
+    "explanation": "A PostToolUse hook changes tool results before the model reads them. The conversion is done by code, so it is the same every time and the model never sees mixed formats.",
+    "whyWrong": {
+      "0": "This asks the model to convert by itself each time. That can still fail and costs tokens on every run.",
+      "1": "Examples improve the odds but do not guarantee correct conversion.",
+      "2": "This is a lot of work, and you may not own those servers. A hook solves it in one place on the agent side."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-06", "scenario": "S4", "domain": "D1", "task": "1.5", "type": "single", "select": 1,
+    "stem": "Your Bash-enabled automation agent is told in the system prompt never to delete files outside the project's build/ directory. An audit shows it ran 'rm -rf' on a shared cache directory in 2 of 400 sessions. Which change provides a guaranteed fix?",
+    "options": [
+      "Strengthen the system prompt with emphatic wording and more examples of forbidden commands.",
+      "Add a hook that intercepts outgoing Bash calls, blocks deletions outside build/, and redirects to a developer confirmation step.",
+      "Have the agent report a confidence score before each Bash command and pause when it is below 8.",
+      "Run a second model after each session to review the command log for violations."
+    ],
+    "correct": [1],
+    "explanation": "A hook runs in code before the tool call executes. It blocks the bad command every time. A prompt rule is followed most of the time, not always, and that gap is what the audit found.",
+    "whyWrong": {
+      "0": "More emphasis lowers the failure rate but cannot make it zero.",
+      "2": "Self-reported confidence is poorly calibrated, so it is not a safe gate for destructive actions.",
+      "3": "This finds the damage after the files are already deleted."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-07", "scenario": "S4", "domain": "D1", "task": "1.7", "type": "single", "select": 1,
+    "stem": "A developer spent three days with the agent mapping a legacy payments system in a named session. Over the weekend, a migration rewrote most of the modules the agent had analyzed. Which approach is most reliable on Monday?",
+    "options": [
+      "Resume the named session unchanged; the agent will notice the differences when it next reads a file.",
+      "Resume the session with --resume and tell the agent to disregard whatever it said earlier.",
+      "Start a new session seeded with a structured summary of the earlier findings, noting what the migration changed.",
+      "Fork the old session and continue in the fork, since a fork refreshes its tool results automatically."
+    ],
+    "correct": [2],
+    "explanation": "When most prior tool results are stale, resuming carries wrong facts forward. A new session with a short structured summary keeps the useful findings and drops the stale detail.",
+    "whyWrong": {
+      "0": "The agent may keep trusting old results that it does not re-read.",
+      "1": "The stale results are still in the context, and the agent has no clear way to know which parts to ignore.",
+      "3": "A fork copies the same history, including the stale results. It does not refresh anything."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-08", "scenario": "S4", "domain": "D1", "task": "1.7", "type": "single", "select": 1,
+    "stem": "You've analyzed a legacy reporting module and now want to compare two refactoring approaches (extract a service versus introduce an adapter layer). You want each approach explored in depth without one exploration influencing the other. What should you do?",
+    "options": [
+      "Use fork_session to create two independent branches from the shared analysis baseline, one per approach.",
+      "Run both approaches one after the other in the same session and ask the agent to forget the first.",
+      "Start two brand-new sessions and repeat the full codebase analysis in each.",
+      "Resume the same named session from two terminals at once so both share a single history."
+    ],
+    "correct": [0],
+    "explanation": "fork_session creates separate branches that start from the same analysis. Each branch then goes its own way. You keep the shared work and avoid cross-contamination.",
+    "whyWrong": {
+      "1": "The agent cannot truly forget. The first approach would shape the second.",
+      "2": "This throws away the shared analysis and repeats the expensive work twice.",
+      "3": "Both terminals would add to one history, so the explorations would mix instead of staying independent."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-09", "scenario": "S4", "domain": "D1", "task": "1.7", "type": "multi", "select": 2,
+    "stem": "Two weeks ago you ran a named investigation session on a 300-file service. Since then, a teammate changed 4 of the files the agent had already analyzed. The rest are untouched. You want to continue the work efficiently. Which two actions are best? (Select two.)",
+    "options": [
+      "Start a fresh session with no summary and have the agent re-read the full codebase.",
+      "Resume the prior session by its name with --resume.",
+      "Tell the resumed agent which 4 files changed so it re-analyzes just those.",
+      "Resume the session and say nothing, trusting the agent to detect the stale results.",
+      "Fork the session, because a fork discards stale results automatically."
+    ],
+    "correct": [1, 2],
+    "explanation": "Most of the earlier context is still valid, so resuming is right. The agent does not know about outside edits unless you say so. Naming the changed files lets it do a small targeted re-check.",
+    "whyWrong": {
+      "0": "This wastes the valid analysis and costs a full re-exploration for four changed files.",
+      "3": "The agent may keep using old results for the changed files without noticing.",
+      "4": "A fork copies the same history, stale results included."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-10", "scenario": "S4", "domain": "D2", "task": "2.1", "type": "single", "select": 1,
+    "stem": "Your team's MCP server exposes analyze_code and analyze_module. Both descriptions read 'Analyzes source code and returns findings.' The agent often picks the wrong one. analyze_code runs lint-style checks on a single file. analyze_module maps dependencies across a package. What's the most effective first step?",
+    "options": [
+      "Add 6-8 few-shot examples to the system prompt showing which tool to use for each request.",
+      "Add a preprocessing layer that picks the tool by keywords before each turn.",
+      "Merge both into a single analyze tool that takes a mode parameter.",
+      "Rename the tools to reflect their distinct purposes and rewrite the descriptions with inputs, outputs, and when to use each one versus the other."
+    ],
+    "correct": [3],
+    "explanation": "The model chooses tools mainly from their names and descriptions. These two are nearly identical, so it cannot tell them apart. Clear names and descriptions fix the root cause at low cost.",
+    "whyWrong": {
+      "0": "Examples add token cost and leave the vague descriptions in place.",
+      "1": "A keyword router is extra infrastructure that bypasses the model's own understanding of the request.",
+      "2": "Merging may work but is more effort than a first step needs, and a mode parameter still needs a clear description."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-11", "scenario": "S4", "domain": "D2", "task": "2.1", "type": "single", "select": 1,
+    "stem": "Your agent has two tools: search_docs (internal wiki search) and read_settings (reads config files). Both descriptions are clear. After a prompt update adding 'Always consult the documentation when the user mentions configuration', the agent calls search_docs for questions like 'What is the timeout in config/app.yaml?', which read_settings answers directly. What is the best fix?",
+    "options": [
+      "Reword or remove the keyword-sensitive instruction, because it creates an unintended link between 'configuration' and search_docs.",
+      "Shorten both tool descriptions so the model weighs the system prompt less.",
+      "Remove read_settings and let the agent use Bash to cat the config files.",
+      "Force tool_choice to read_settings for every configuration question."
+    ],
+    "correct": [0],
+    "explanation": "The problem began with the prompt change. A keyword in the system prompt can override good tool descriptions. Fixing the wording removes the false link.",
+    "whyWrong": {
+      "1": "The descriptions were fine. Shortening them would make selection worse.",
+      "2": "This removes a correct tool and replaces it with a looser one.",
+      "3": "Forcing one tool blocks legitimate documentation searches and treats a symptom."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-12", "scenario": "S4", "domain": "D2", "task": "2.1", "type": "single", "select": 1,
+    "stem": "Your productivity agent has one generic tool, run_dev_task, with a free-text 'action' parameter used for scaffolding components, running database migrations, and pruning stale branches. Similar requests produce different argument shapes and outputs. What is the best redesign?",
+    "options": [
+      "Lengthen the tool description with a list of every valid action string.",
+      "Reject any call whose action string is not in an allowed list and let the agent retry.",
+      "Split it into purpose-specific tools such as scaffold_component, run_migration, and prune_branches, each with a defined input and output contract.",
+      "Keep the single tool and add one large example payload to the system prompt."
+    ],
+    "correct": [2],
+    "explanation": "One tool doing unrelated jobs forces the model to guess the arguments. Separate tools with clear contracts make each call predictable and easy to describe.",
+    "whyWrong": {
+      "0": "A longer description cannot give one tool a single clear input and output shape.",
+      "1": "Validation catches errors after the fact and wastes turns. It does not remove the confusing design.",
+      "3": "One example cannot cover three different jobs."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-13", "scenario": "S4", "domain": "D2", "task": "2.3", "type": "single", "select": 1,
+    "stem": "Your agent is connected to five MCP servers and has 18 tools available at once. It increasingly picks the wrong tool, including calling a deployment tool during read-only exploration. What's the most effective fix?",
+    "options": [
+      "Add a section to the system prompt that ranks all tools by priority.",
+      "Give each subagent only the 4-5 tools its role needs (for example, a read-only set for exploration) and route other needs through the coordinator.",
+      "Combine all 18 tools into one generic tool that takes a tool_name parameter.",
+      "Set tool_choice to 'any' so the model always commits to a tool."
+    ],
+    "correct": [1],
+    "explanation": "Too many tools makes each choice harder, and agents misuse tools outside their role. Scoping tools by role cuts the choices and keeps exploration agents away from deployment tools.",
+    "whyWrong": {
+      "0": "A ranking adds one more thing to weigh and does not shrink the choice set.",
+      "2": "This hides the same complexity inside one vague tool.",
+      "3": "'any' forces a tool call. It does not help the model pick the correct one."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-14", "scenario": "S4", "domain": "D2", "task": "2.3", "type": "single", "select": 1,
+    "stem": "In your onboarding-helper pipeline, every run must call get_repo_metadata first, to learn the language and build system, before any of the 12 enrichment tools. In 8% of runs the model skips it. What's the best way to guarantee the order?",
+    "options": [
+      "Add 'IMPORTANT: always call get_repo_metadata first' to the system prompt.",
+      "Set tool_choice to 'any' so the model must call a tool on the first turn.",
+      "Set tool_choice to 'auto' and add few-shot examples in which every call sequence begins with get_repo_metadata.",
+      "Force tool_choice to the named tool get_repo_metadata on the first request, then run the enrichment steps in follow-up turns."
+    ],
+    "correct": [3],
+    "explanation": "A forced tool choice makes the model call that exact tool. After it returns, you continue with normal turns. This gives a guarantee that prompt text cannot.",
+    "whyWrong": {
+      "0": "A prompt instruction is followed most of the time, not every time.",
+      "1": "'any' guarantees some tool call, but the model can still start with an enrichment tool.",
+      "2": "Examples help but remain probabilistic, and 'auto' lets the model skip tools entirely."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-15", "scenario": "S4", "domain": "D2", "task": "2.3", "type": "multi", "select": 2,
+    "stem": "A scaffolding step must always end with a call to one of three generator tools (component, service, or migration), chosen by the request. Sometimes the model answers with conversational text instead. A separate first step must always run detect_project_type before anything else. Which two configurations are correct? (Select two.)",
+    "options": [
+      "Use tool_choice 'auto' for the generator step and tell the model in the prompt to always call a tool.",
+      "Use tool_choice 'any' for the generator step so the model must call a tool but can choose which generator.",
+      "Force the component generator by name for the generator step so the model never returns text.",
+      "Use tool_choice 'any' for the first step so that detect_project_type is the tool that is called.",
+      "Force detect_project_type by name on the first step, then handle later steps in follow-up turns."
+    ],
+    "correct": [1, 4],
+    "explanation": "'any' guarantees a tool call while letting the model choose among the three generators. Forcing a named tool guarantees that exact tool runs first.",
+    "whyWrong": {
+      "0": "'auto' allows plain text, so the guarantee is missing. The prompt line is only a request.",
+      "2": "Forcing one generator removes the model's choice, so service and migration requests would be wrong.",
+      "3": "'any' guarantees a tool call but not which tool, so detect_project_type might not be the one."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-16", "scenario": "S4", "domain": "D2", "task": "2.5", "type": "single", "select": 1,
+    "stem": "A developer asks the agent to find every place the function chargeCustomer is called across a 6,000-file monorepo before changing its signature. Which built-in approach is best?",
+    "options": [
+      "Glob with the pattern **/*chargeCustomer*.",
+      "Read every file in the services directory and look for the name.",
+      "Grep for chargeCustomer to search file contents across the codebase.",
+      "Use Bash to list all files, then Read each one in turn."
+    ],
+    "correct": [2],
+    "explanation": "Grep searches inside files, so it finds each call site by function name. This is exactly what it is for.",
+    "whyWrong": {
+      "0": "Glob matches file names and paths, not text inside files. Callers rarely have the function name in their file name.",
+      "1": "Reading thousands of files would fill the context and waste effort.",
+      "3": "This is the same brute-force reading with extra steps."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-17", "scenario": "S4", "domain": "D2", "task": "2.5", "type": "single", "select": 1,
+    "stem": "Before generating missing test documentation, the agent needs a list of every end-to-end test file in the repo. They are named like checkout.spec.ts and are spread across many directories. Which tool is the most direct choice?",
+    "options": [
+      "Glob with the pattern **/*.spec.ts.",
+      "Grep for the text '.spec.ts' inside file contents.",
+      "Read the top-level directory and walk into each folder by hand.",
+      "Write a new script file that lists the files, then read its output."
+    ],
+    "correct": [0],
+    "explanation": "Glob matches file paths by naming pattern, which is exactly this task. A single call returns every matching file at any depth.",
+    "whyWrong": {
+      "1": "Grep searches contents. Most spec files do not contain their own extension as text.",
+      "2": "This is slow and manual when a pattern match does it in one call.",
+      "3": "This adds steps and a file to maintain for something Glob already does."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-18", "scenario": "S4", "domain": "D2", "task": "2.5", "type": "single", "select": 1,
+    "stem": "The agent tries to use Edit to change a setting in a config file. Edit fails because the anchor text 'timeout: 30' appears in 5 places in the file. What's the most reliable way to finish the change?",
+    "options": [
+      "Retry Edit with the same text until it succeeds.",
+      "Use Read to load the whole file, then Write the full file with the change applied.",
+      "Use Grep to replace the text in all matching places.",
+      "Use Glob to find the specific occurrence by line number."
+    ],
+    "correct": [1],
+    "explanation": "Edit needs a unique piece of text to find its target. When the text is not unique, reading the whole file and writing it back with the change is the dependable fallback.",
+    "whyWrong": {
+      "0": "The text is still not unique, so the same failure will repeat.",
+      "2": "Grep only searches. It does not change files.",
+      "3": "Glob matches file names, not lines inside a file."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-19", "scenario": "S4", "domain": "D2", "task": "2.5", "type": "multi", "select": 2,
+    "stem": "You are asked to explain how orders are processed in a legacy 2,000-file Java service you have never seen, and context is limited. Which two approaches build understanding effectively? (Select two.)",
+    "options": [
+      "Use Grep to find entry points such as route registrations or main classes.",
+      "Read all files in the source tree first so the full picture is in context before answering.",
+      "Read the files that Grep surfaces and follow their imports to trace the flow.",
+      "Use Glob to list every file, then Read the first 100 alphabetically.",
+      "Have Bash join all source files into one file and Read it once."
+    ],
+    "correct": [0, 2],
+    "explanation": "Build understanding step by step. Find the entry points with Grep, then Read just those files and follow the imports. This keeps the context focused.",
+    "whyWrong": {
+      "1": "Reading everything up front would overflow the context and bury what matters.",
+      "3": "Alphabetical order has no link to the order flow. Most of what you read would be irrelevant.",
+      "4": "One giant file has the same context problem as reading every file."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-20", "scenario": "S4", "domain": "D2", "task": "2.5", "type": "single", "select": 1,
+    "stem": "Callers of the legacy invoice API seem to be missing from your results. The API is wrapped by a billingClient module that re-exports functions under different names (getInvoice is exported as fetchBill). A Grep for getInvoice returns only 3 hits. How should the agent trace usage fully?",
+    "options": [
+      "Grep for the word 'invoice' case-insensitively and read all the results.",
+      "Use Glob to find files with 'billing' in the name, then Read each one.",
+      "Re-run the Grep with a higher result limit so more matches appear.",
+      "Read the wrapper to list all its exported names, then Grep for each exported name across the codebase."
+    ],
+    "correct": [3],
+    "explanation": "Callers use the exported names, not the original name. List the wrapper's exports first, then search for each one. That finds every caller.",
+    "whyWrong": {
+      "0": "This is broad and noisy, and it still may not match names like fetchBill.",
+      "1": "File names do not show who calls the wrapper.",
+      "2": "The search term is the problem, not the number of results."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-21", "scenario": "S4", "domain": "D3", "task": "3.1", "type": "single", "select": 1,
+    "stem": "A new engineer joins and notices that the agent ignores your team's import-ordering and test-naming conventions, though it follows them for the tech lead. The lead keeps those rules in ~/.claude/CLAUDE.md. What's the right fix?",
+    "options": [
+      "Ask each new hire to copy the lead's home-directory file into their own.",
+      "Create a CLAUDE.md in every package directory with the same rules.",
+      "Move the conventions into the project-level CLAUDE.md (root or .claude/CLAUDE.md) and commit it to the repository.",
+      "Put the rules in ~/.claude/commands/ so every user can run them."
+    ],
+    "correct": [2],
+    "explanation": "User-level files apply only to that one user and are not shared through version control. Team standards belong in the project-level file in the repo, so everyone who clones it gets them.",
+    "whyWrong": {
+      "0": "This is manual and will drift out of date. It fixes one person at a time.",
+      "1": "This repeats the same rules in many places and is hard to maintain.",
+      "3": "That folder is for personal slash commands, not for standing instructions."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-22", "scenario": "S4", "domain": "D3", "task": "3.1", "type": "single", "select": 1,
+    "stem": "Two developers on the same repository report that the agent follows the team's testing standards in some sessions but not in others. Both believe the standards are in CLAUDE.md files. What's the best first diagnostic step?",
+    "options": [
+      "Run the /memory command in each session to see which memory files are loaded.",
+      "Delete every CLAUDE.md file and recreate a single one.",
+      "Add the standards to the system prompt of each API call.",
+      "Convert the standards into a skill in .claude/skills/."
+    ],
+    "correct": [0],
+    "explanation": "Inconsistent behavior often means different memory files are loaded in different sessions. /memory shows exactly which ones are active, so you can find the difference.",
+    "whyWrong": {
+      "1": "This destroys information before you know what is wrong.",
+      "2": "Claude Code sessions are not driven by your own API prompts, and it skips finding the cause.",
+      "3": "A skill is invoked on demand, so it would not fix inconsistent loading."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-23", "scenario": "S4", "domain": "D3", "task": "3.1", "type": "multi", "select": 2,
+    "stem": "Your 900-line root CLAUDE.md mixes testing rules, API conventions, and deployment steps. The payments package needs only the API conventions and the testing rules. How should you restructure it? (Select two.)",
+    "options": [
+      "Move everything to ~/.claude/CLAUDE.md so it is always loaded for each developer.",
+      "Keep one file, add headers for each area, and rely on Claude to infer which sections apply.",
+      "Split the content into topic-specific files in .claude/rules/ such as testing.md, api-conventions.md, and deployment.md.",
+      "Use @import in the payments package's CLAUDE.md to include only the relevant standards files.",
+      "Turn each section into a skill that must be invoked at the start of every request."
+    ],
+    "correct": [2, 3],
+    "explanation": "Topic files keep the rules focused and easy to maintain. @import lets each package pull in only the files it needs.",
+    "whyWrong": {
+      "0": "A user-level file is not shared with teammates, so the team would lose the rules.",
+      "1": "This keeps the monolith and adds irrelevant text to every session.",
+      "4": "Standards that always apply belong in always-loaded files. Skills are for task-specific workflows run on demand."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-24", "scenario": "S4", "domain": "D3", "task": "3.3", "type": "single", "select": 1,
+    "stem": "You moved your Terraform conventions into .claude/rules/terraform.md, but they still load in every session and add about 1,500 tokens of context, even in sessions that never touch Terraform. What change makes them load only when relevant files are being edited?",
+    "options": [
+      "Rename the file terraform-only.md so it is treated as conditional.",
+      "Add YAML frontmatter with a paths field, such as paths: [\"terraform/**/*\"].",
+      "Add a first line in the body saying 'Apply only when editing Terraform files'.",
+      "Move the file to ~/.claude/rules/ so that it loads less often."
+    ],
+    "correct": [1],
+    "explanation": "A paths field with glob patterns tells Claude Code when to activate the rule. The rule then loads only when matching files are edited, which saves tokens.",
+    "whyWrong": {
+      "0": "File names carry no loading logic.",
+      "2": "The file is still loaded, so the tokens are still spent. The sentence only asks the model to ignore them.",
+      "3": "That moves the rules to one person's personal settings and does not make them conditional."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-25", "scenario": "S4", "domain": "D3", "task": "3.3", "type": "single", "select": 1,
+    "stem": "Component story files (*.stories.tsx) live beside their components in more than 40 directories. You want the same story-writing conventions applied whenever the agent edits any of them. What's the most maintainable approach?",
+    "options": [
+      "Add a CLAUDE.md to each of the 40 directories with the same conventions.",
+      "Put the conventions in the root CLAUDE.md and trust Claude to apply them to story files.",
+      "Create a skill for story files and ask developers to invoke it each time.",
+      "Create a .claude/rules/ file with a paths glob such as **/*.stories.tsx."
+    ],
+    "correct": [3],
+    "explanation": "A glob rule matches files by type wherever they sit. One file covers all 40 directories and loads only when a story file is edited.",
+    "whyWrong": {
+      "0": "This duplicates the rules 40 times and is hard to keep in sync.",
+      "1": "The rules would load in every session and nothing ties them to story files.",
+      "2": "This depends on people remembering to run it. The conventions would not apply automatically."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-26", "scenario": "S4", "domain": "D3", "task": "3.5", "type": "single", "select": 1,
+    "stem": "You ask the agent to convert legacy log lines into a normalized JSON format. Your prose description ('normalize timestamps, keep severity, drop noise') produces a different output shape on different runs. What's the most effective fix?",
+    "options": [
+      "Provide 2-3 concrete input/output examples of the transformation.",
+      "Expand the prose with more detailed rules for each edge case you can think of.",
+      "Ask the agent to report a confidence score and rerun low-confidence outputs.",
+      "Run the conversion five times and keep the most common output."
+    ],
+    "correct": [0],
+    "explanation": "When prose is read in different ways, showing the exact input and the exact expected output removes the ambiguity. Two or three examples are usually enough.",
+    "whyWrong": {
+      "1": "Longer prose gives more room for different readings.",
+      "2": "Confidence scores are poorly calibrated, and rerunning does not clarify the target.",
+      "3": "This spends five times the cost and may still pick a wrong but common shape."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-27", "scenario": "S4", "domain": "D3", "task": "3.5", "type": "single", "select": 1,
+    "stem": "You want the agent to design a caching layer for the documentation-search tool. You have little caching experience and worry about missing important considerations. What is the best technique before implementation?",
+    "options": [
+      "Ask it to implement a first version right away and fix problems as they show up in production.",
+      "Write a detailed spec from articles you have read and hand it over.",
+      "Have the agent interview you with questions about invalidation strategy, failure modes, and load before it implements.",
+      "Provide a single large example of a cache hit and ask it to generalize."
+    ],
+    "correct": [2],
+    "explanation": "In an unfamiliar area, the interview pattern has Claude ask questions that bring up issues you did not think of. You then decide with those issues in view, before any code is written.",
+    "whyWrong": {
+      "0": "Problems found in production cost much more than problems found in a conversation.",
+      "1": "Your spec would carry the same blind spots you started with.",
+      "3": "An example shows one case and says nothing about invalidation or failures."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-28", "scenario": "S4", "domain": "D5", "task": "5.1", "type": "single", "select": 1,
+    "stem": "Your agent's lookup_service MCP tool returns more than 40 fields per call, and only 5 matter for ownership questions. After 25 lookups, the context is dominated by irrelevant fields and answers degrade. What's the best fix?",
+    "options": [
+      "Run /compact after every lookup.",
+      "Trim each tool result to the relevant fields before it accumulates in context, for example with a PostToolUse hook.",
+      "Tell the agent in the system prompt to ignore the fields it does not need.",
+      "Spawn a subagent for each lookup and pass its full output back to the main agent."
+    ],
+    "correct": [1],
+    "explanation": "Tool results build up in context and use tokens whether or not they are useful. Trimming to the few fields that matter, before they are stored, keeps the context small and clean.",
+    "whyWrong": {
+      "0": "This repeatedly compresses the same noise and risks losing useful details.",
+      "2": "The ignored fields still take up tokens in the context.",
+      "3": "Passing the full output back puts all the noise into the main context anyway."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-29", "scenario": "S4", "domain": "D5", "task": "5.3", "type": "single", "select": 1,
+    "stem": "In your multi-agent codebase-analysis tool, a dependency-search subagent times out while querying a package registry. It returns 'search unavailable' to the coordinator, which then either abandons the whole report or treats the dependency list as empty. What should the subagent return instead?",
+    "options": [
+      "An empty result list marked as successful so the workflow keeps going.",
+      "A generic failure status so the coordinator can decide whether to stop.",
+      "An exception that ends the whole workflow so no incomplete report is produced.",
+      "Structured error context with the failure type, the query attempted, any partial results, and possible alternatives."
+    ],
+    "correct": [3],
+    "explanation": "The coordinator needs details to recover well. It can retry, try another source, or note a gap in the report. A timeout is not the same as a valid empty result, so the two must be kept apart.",
+    "whyWrong": {
+      "0": "This hides the failure and makes a timeout look like 'no dependencies'.",
+      "1": "A generic status hides what was tried, so the coordinator cannot choose a good recovery.",
+      "2": "One failed source should not destroy all the other good work."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s4a-30", "scenario": "S4", "domain": "D5", "task": "5.5", "type": "single", "select": 1,
+    "stem": "Your agent writes summaries of legacy modules that engineers rely on. A review of 500 summaries shows 97% accuracy overall, and the team proposes dropping human review. Engineers say the summaries of the COBOL-derived batch modules are often wrong. What should you do before reducing review?",
+    "options": [
+      "Reduce review now, because 97% overall is high enough.",
+      "Ask the agent to rate its own confidence and skip review above 0.9.",
+      "Measure accuracy by module type, and use stratified random sampling of high-confidence summaries to check error rates before reducing review.",
+      "Re-run the same 500 summaries through a second pass to raise the overall number."
+    ],
+    "correct": [2],
+    "explanation": "An overall number can hide a weak segment. Check accuracy for each module type first. Then keep sampling high-confidence outputs across the segments to catch new error patterns.",
+    "whyWrong": {
+      "0": "The average hides the batch modules where the agent is failing.",
+      "1": "Self-reported confidence is unreliable unless it has been checked against labeled examples.",
+      "3": "A better overall number tells you nothing about which segments fail."
+    },
+    "source": "original"
+  }
+]
