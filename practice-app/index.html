@@ -93,8 +93,10 @@ body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-ins
 .why p+p{margin-top:8px}
 details.more summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:8px}
 .big{font-family:"Red Hat Display";font-weight:800;font-size:clamp(56px,10vw,88px);line-height:1;letter-spacing:-.03em}
-.dom{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) auto;gap:10px 14px;align-items:center;font-size:15px}
-.dom .bar{height:12px}
+.dom{display:grid;gap:12px;font-size:15px}
+.drow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:baseline}
+.drow .bar{grid-column:1/-1;height:10px}
+.drow b{font-variant-numeric:tabular-nums;font-weight:700}
 .dom .bar>i.lo{background:var(--bad)}
 .dom .bar>i.hi{background:var(--ok)}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
@@ -103,7 +105,7 @@ details.more summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top
 .note{font-size:14px;color:var(--muted)}
 .err{background:var(--badSoft);color:var(--bad);padding:10px 14px;border-radius:10px;margin-top:12px}
 .center{min-height:60vh;display:grid;place-items:center;text-align:center}
-@media(max-width:820px){.hero .wrap,.grid2{grid-template-columns:minmax(0,1fr)}.dom{grid-template-columns:minmax(0,1fr) auto}.dom .bar{grid-column:1/-1;order:3}}
+@media(max-width:820px){.hero .wrap,.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:14px}th,td{padding:8px 4px}.stem{font-size:17px}.hide-s{display:none}}
 @media(prefers-reduced-motion:no-preference){.bar>i{transition:width .4s ease}}
 </style>
@@ -262,7 +264,11 @@ function renderHome(){
 }
 
 function domBars(byD){
- return `<div class="dom" style="margin-top:14px">${Object.keys(DOM).map(k=>{const v=byD[k];if(!v)return '';const p=Math.round(v[0]/v[1]*100);return `<span>${esc(DOM[k])}</span><div class="bar"><i class="${p>=PASS?'hi':'lo'}" style="width:${p}%"></i></div><span class="num" style="font-variant-numeric:tabular-nums">${v[0]}/${v[1]}</span>`}).join('')}</div>`;
+ return `<div class="dom" style="margin-top:14px">${Object.keys(DOM).map(k=>{const v=byD[k];if(!v)return '';const p=Math.round(v[0]/v[1]*100);return drow(DOM[k],v)}).join('')}</div>`;
+}
+function drow(label,v){
+ const p=v[1]?Math.round(v[0]/v[1]*100):0;
+ return `<div class="drow"><span>${esc(label)}</span><b>${v[0]}/${v[1]} · ${p}%</b><div class="bar"><i class="${p>=PASS?'hi':'lo'}" style="width:${p}%"></i></div></div>`;
 }
 
 let chartObs=null;
@@ -349,7 +355,7 @@ function renderResults(){
    <p style="margin-top:8px;font-size:18px">${sc.correct} of ${sc.total} correct · <span class="pill ${pass?'pass':'fail'}">${pass?'above':'below'} the ${PASS}% line</span></p>
    <div class="row" style="margin-top:20px"><button class="btn primary" id="new">Start new training</button><button class="btn ghost" id="retake">Retake this exam</button><button class="btn ghost" id="home">Home</button></div>
   </div>
-  <div class="panel"><h3>By domain</h3>${domBars(sc.byDomain)}<h3 style="margin-top:18px">By scenario</h3><div class="dom" style="margin-top:10px">${ex.scenarios.map(s=>{const v=sc.byScenario[s]||[0,0];const p=v[1]?Math.round(v[0]/v[1]*100):0;return `<span>${esc(SCEN[s].name)}</span><div class="bar"><i class="${p>=PASS?'hi':'lo'}" style="width:${p}%"></i></div><span>${v[0]}/${v[1]}</span>`}).join('')}</div>
+  <div class="panel"><h3>By domain</h3>${domBars(sc.byDomain)}<h3 style="margin-top:18px">By scenario</h3><div class="dom" style="margin-top:10px">${ex.scenarios.map(s=>drow(SCEN[s].name,sc.byScenario[s]||[0,0])).join('')}</div>
    <p class="note" style="margin-top:12px">Scored all-or-nothing per question; a multiple-response item counts only when every choice is right.</p></div>
  </div></section>
  <section class="band"><div class="qwrap">
