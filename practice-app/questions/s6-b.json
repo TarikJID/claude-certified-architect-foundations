@@ -115,7 +115,7 @@
       "Add a system prompt line demanding that the agent always cite the specific amendments it is drawing on.",
       "Ask the agent to re-read all 400 amendments before it answers each new question about the counterparties.",
       "Have the agent record key findings in a scratchpad file as it goes, and consult that file for later questions.",
-      "Raise max_tokens so the agent can write longer and more detailed answers about the amendments it reviewed."
+      "Raise max_tokens so the agent can write longer and more detailed answers about the amendments it reviewed earlier in the session."
     ],
     "correct": [2],
     "explanation": "Long sessions degrade: the model falls back to generic patterns. A scratchpad file persists the specific findings outside the crowded context, so the agent can look them up again.",
@@ -132,7 +132,7 @@
     "options": [
       "Subagents share the coordinator's memory, so remove the duplicated instructions that are confusing them.",
       "Subagents run in isolated context, so pass the document text and target schema in each subagent's prompt.",
-      "Let the two subagents message each other directly so that they can agree on which document was meant.",
+      "Let the two subagents message each other directly so that they can agree together on which document the coordinator meant.",
       "Add \"Task\" to the coordinator's allowedTools so the spawned subagents are able to see its history."
     ],
     "correct": [1],
@@ -148,7 +148,7 @@
     "id": "s6b-09", "scenario": "S6", "domain": "D4", "task": "4.4", "type": "single", "select": 1,
     "stem": "Your retry loop re-sends failed extractions with the validation error. For insurance forms, 15% of failures are a missing policy_number. Inspection shows the number appears only on a separate policy schedule that is not part of the uploaded file. Retries fail every time and add cost. What should you change?",
     "options": [
-      "Increase the maximum number of retries from three to six so the model has more chances to find the policy number.",
+      "Increase the maximum number of retries from three to six so the model has more chances to find the policy number in the form.",
       "Add a stronger instruction that policy_number is mandatory and that the model must find it before it responds.",
       "Lower the temperature on retries so that the model searches the uploaded form more carefully for the number.",
       "Skip retries when the data is absent from the uploaded file, return null, and route the case for the missing document."
@@ -184,7 +184,7 @@
     "id": "s6b-11", "scenario": "S6", "domain": "D5", "task": "5.2", "type": "single", "select": 1,
     "stem": "When enriching extracted invoices, the vendor name \"Apex Supply\" matches three records in the vendor master. The pipeline currently links the record with the highest string similarity, and finance reports occasional payments to the wrong vendor. What should the pipeline do instead?",
     "options": [
-      "Link the most recently updated record, on the assumption that it is probably the vendor that is currently active.",
+      "Link the most recently updated record, on the assumption that it is probably the vendor that is currently active and trading.",
       "Return all candidates, flag the match as ambiguous, and ask for an extra identifier such as a tax ID before linking.",
       "Link the best match only when the model reports confidence above 0.8, and otherwise skip the enrichment step.",
       "Link the first record the master returns and write a warning to the log so that someone can review it later."
@@ -241,7 +241,7 @@
     "options": [
       "Strengthen the system prompt to state clearly that validation is required before any call to write_to_erp is made.",
       "Add few-shot examples in the prompt that always show a validation step happening before the write_to_erp call.",
-      "Add a classifier that predicts which documents are risky and enables write_to_erp only for the ones deemed safe.",
+      "Add a classifier that predicts which documents are risky and enables write_to_erp only for the ones it deems safe.",
       "Add a programmatic prerequisite that blocks write_to_erp until a passing validation result exists for that record."
     ],
     "correct": [3],
@@ -257,7 +257,7 @@
     "id": "s6b-15", "scenario": "S6", "domain": "D2", "task": "2.2", "type": "single", "select": 1,
     "stem": "Your fetch_documents tool queries an archive for source files. It returns an empty list both when no documents match the query and when the storage service times out. The agent treats both as \"no documents exist\" and extracts nothing. How should the tool change?",
     "options": [
-      "Return an error in both situations so that the agent always reviews them, whether or not any documents matched.",
+      "Return an error in both situations so that the agent always reviews them, whether or not any documents were matched by the query.",
       "Return an empty list as success only when nothing matched, and return a structured transient, retryable error on timeout.",
       "Return an empty list in both cases but write the specific reason for each into the server logs for later diagnosis.",
       "End the whole extraction run the first time the storage service times out, and report the failure to the operator."
@@ -276,7 +276,7 @@
     "stem": "Your system extracts market-size figures from reports. A 2022 report gives $12B and a 2024 report gives $15B for the same market, and the downstream summarizer flags this as a contradiction between sources. Which change in the extraction output best prevents the false contradiction?",
     "options": [
       "Require a publication or data-collection date alongside every figure so that differences over time are read correctly.",
-      "Drop any figure that comes from an older report whenever a newer report covers the same market and year range.",
+      "Drop any figure that comes from an older report whenever a newer report covers the same market, since the newer figure supersedes it.",
       "Average the figures reported for the same market across all of the reports so that a single value remains.",
       "Ask the model to choose whichever report is more credible and keep only that figure in the structured output."
     ],
@@ -314,7 +314,7 @@
     "options": [
       "Keep each agent's full conversation in memory and replay all of it to the agents after a crash occurs.",
       "Save only the final merged output at the very end of the run, once every filing has been processed.",
-      "Run the pipeline on fewer filings at a time, so that any single crash costs a smaller amount of work.",
+      "Run the pipeline on fewer filings at a time, so that any single crash costs a smaller amount of already completed work.",
       "Have each agent export state to a known location, and have the coordinator load that manifest on resume."
     ],
     "correct": [3],
@@ -349,7 +349,7 @@
     "stem": "Every incoming quarterly filing needs the same three steps: identify its sections, extract the fields in each section, then reconcile figures across sections. The steps never change. Currently one large prompt does everything and quality is uneven. Which decomposition fits best?",
     "options": [
       "A fixed chain of prompts: identify sections, extract each section's fields, then run a cross-section reconciliation pass.",
-      "A dynamic plan in which the model invents new subtasks at each step, based on whatever it finds in the filing.",
+      "A dynamic plan in which the model invents new subtasks at each step, based on whatever it discovers while it reads the filing.",
       "A coordinator that spawns a newly defined subagent type for each filing that arrives in the processing queue.",
       "The same single prompt, rewritten with a longer and more detailed description of the three steps to follow."
     ],
@@ -368,7 +368,7 @@
     "options": [
       "Add more query tools to the agent so that it can explore the tables and columns of the warehouse faster.",
       "Expose the warehouse schema as an MCP resource so the agent sees what exists without exploratory calls.",
-      "Copy the full schema into every prompt by hand, and update that copy whenever the warehouse changes.",
+      "Copy the full schema into every prompt by hand, and update that copy by hand whenever the warehouse structure changes.",
       "Ask the agent to remember the schema between runs so that it does not need to look it up again."
     ],
     "correct": [1],
@@ -385,7 +385,7 @@
     "stem": "Some supplier invoices contain a printed total that does not match the sum of their own line items, which is an error in the source. Your retry loop keeps forcing the model to adjust numbers until they match, producing figures that appear on no document. What is the better design?",
     "options": [
       "Keep retrying with the validation error until the numbers match, and then accept whatever the model returns.",
-      "Reject every invoice with a mismatch and delete it from the queue, so only consistent invoices continue on.",
+      "Reject every invoice with a mismatch and delete it from the queue, so only consistent invoices continue on to the ledger.",
       "Extract calculated_total and stated_total and set conflict_detected when they differ, rather than forcing a match.",
       "Always trust the printed total on the invoice and ignore the line items, since the total is the stated figure."
     ],
@@ -421,7 +421,7 @@
     "id": "s6b-24", "scenario": "S6", "domain": "D4", "task": "4.6", "type": "single", "select": 1,
     "stem": "Reviewers can examine only about 10% of the extracted findings. You want a second verification pass to help decide where they look first. Which design best supports that?",
     "options": [
-      "Send every finding to review in the order it was produced, until the reviewers run out of time each day.",
+      "Send every finding to review in the order it was produced, until the reviewers run out of time on each working day.",
       "Drop any finding that the verification pass considers uncertain, so reviewers see only the confident ones.",
       "Use the verification pass only to rewrite each finding in clearer language before the reviewers read them.",
       "Have the verification pass report a confidence value with each finding, and route low-confidence ones to reviewers."
@@ -439,7 +439,7 @@
     "id": "s6b-25", "scenario": "S6", "domain": "D2", "task": "2.2", "type": "single", "select": 1,
     "stem": "Your submit_to_ledger tool rejects extractions that target a closed fiscal period. It currently returns a generic failure, and the agent resubmits the same record repeatedly and then tells the user \"there was a temporary problem\". How should the tool respond?",
     "options": [
-      "Return a timeout-style error so that the agent waits for a while and then tries the submission again later.",
+      "Return a timeout-style error so that the agent waits for a while and then tries the same submission again later on.",
       "Return a success response with an empty body so that the agent concludes the work is done and stops retrying.",
       "Return a business-rule error with isRetryable false and a plain explanation that the fiscal period is closed.",
       "Add a line to the system prompt telling the agent to retry a failed submission at most twice before stopping."
@@ -458,7 +458,7 @@
     "stem": "After extraction, your agent must create Jira tickets for items needing follow-up. A teammate proposes writing a custom MCP server for Jira. What is the best approach?",
     "options": [
       "Write a custom Jira MCP server so that the team controls every tool description and its exact behavior.",
-      "Put the Jira REST call details in the system prompt and let the agent make the calls through Bash.",
+      "Put the Jira REST call details in the system prompt and let the agent make the calls through Bash commands it writes itself.",
       "Configure a personal Jira server in each developer's ~/.claude.json so everyone can pick their own setup.",
       "Use an existing community Jira MCP server for this standard integration; keep custom servers for team-specific work."
     ],
@@ -511,7 +511,7 @@
     "id": "s6b-29", "scenario": "S6", "domain": "D5", "task": "5.4", "type": "single", "select": 1,
     "stem": "Your main agent is mapping clause types across a large contract repository. Each investigation, such as \"find every file that includes an indemnity clause\", prints thousands of lines of search output, and the main context is filling up before the high-level analysis is finished. What is the best approach?",
     "options": [
-      "Run every search in the main agent and rely on the context window being large enough to hold the output.",
+      "Run every search in the main agent and rely on the context window being large enough to hold all of the search output.",
       "Tell the agent to avoid searching and to answer from its general knowledge of how contracts are written.",
       "Delegate each specific question to a subagent that explores verbosely and returns a short summary.",
       "Shorten the final report as much as possible so that more room is left over in the main agent's context."
@@ -531,7 +531,7 @@
     "options": [
       "Append a bibliography listing all 30 source documents at the end of the summary so readers can find them.",
       "Ask the model to recall the likely source of each statement after the summarization rounds are finished.",
-      "Compress the findings more strongly in each round so that fewer separate statements need a source.",
+      "Compress the findings more strongly in each round so that fewer separate statements need a source, and so the summary stays short.",
       "Have extraction emit claim-source mappings with document name, excerpt, and date that synthesis must preserve."
     ],
     "correct": [3],
