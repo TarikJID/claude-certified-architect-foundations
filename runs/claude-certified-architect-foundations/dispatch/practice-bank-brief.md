@@ -105,3 +105,7 @@ Known case: guide 3.1 says `/memory` verifies which memory files are loaded; the
 edits memory files and `/context` shows what actually loaded. Items key `/memory` with guide-faithful wording
 ("check which memory files are in use / where they are"), never offer `/context` as an option, and note
 `/context` in the explanation.
+Known case 2: guide 3.2 describes `allowed-tools` frontmatter as restricting tool access during skill execution;
+the skills docs say it pre-approves the listed tools and does not block others. Items may key `allowed-tools` as
+the guide's mechanism for controlling a skill's tools, but must not claim it hard-blocks other tools; the
+explanation notes "In current Claude Code, allowed-tools pre-approves the listed tools rather than blocking others."

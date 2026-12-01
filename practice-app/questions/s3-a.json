@@ -121,7 +121,7 @@
     "task": "1.1",
     "type": "multi",
     "select": 2,
-    "stem": "The coordinator behaves as if it forgot earlier results. It re-delegates the same search on every iteration. Your loop sends Claude only the original question plus the newest tool result with each request. Which two changes fix this? (Select two.)",
+    "stem": "The coordinator behaves as if it forgot earlier results. It re-delegates the same search on every iteration. Your loop rebuilds each request from only the original question and the latest round's tool calls and results, and it drops all earlier rounds. Which two changes fix this? (Select two.)",
     "options": [
       "Add a system prompt line telling the coordinator to remember which searches it has already run.",
       "After each response, append the assistant turn that contains its tool calls to the history, then append the tool results.",
@@ -665,7 +665,7 @@
     "correct": [0, 3],
     "explanation": "A search with no matches worked and found nothing, which is useful information. A timeout is a failure and may need a retry. They need different signals so the coordinator can act on each one correctly.",
     "whyWrong": {
-      "1": "The coordinator cannot read a log file, so it still cannot tell the two apart.",
+      "1": "The result the coordinator receives would still look the same in both cases. The failure signal must be in the returned result itself, not in a side channel.",
       "2": "A generic status hides the difference and the context the coordinator needs.",
       "4": "An empty result is a valid answer, and ending the run on it throws away other useful work."
     },
