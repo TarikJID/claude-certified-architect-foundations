@@ -48,6 +48,9 @@ def check(path):
     if singles:
         longest = sum(1 for q in singles if len(q["options"][q["correct"][0]]) > max(len(o) for i, o in enumerate(q["options"]) if i != q["correct"][0]))
         ratio = sum(len(q["options"][q["correct"][0]]) / (sum(len(o) for i, o in enumerate(q["options"]) if i != q["correct"][0]) / (len(q["options"]) - 1)) for q in singles) / len(singles)
+        shortest = sum(1 for q in singles if len(q["options"][q["correct"][0]]) < min(len(o) for i, o in enumerate(q["options"]) if i != q["correct"][0]))
+        if shortest > 10: probs.append(f"length giveaway: correct option strictly shortest in {shortest}/{len(singles)} single items (max 10)")
+        if ratio < 0.85: probs.append(f"length giveaway: avg correct/distractor length ratio {ratio:.2f} (min 0.85)")
         if longest > 10: probs.append(f"length giveaway: correct option strictly longest in {longest}/{len(singles)} single items (max 10)")
         if ratio > 1.15: probs.append(f"length giveaway: avg correct/distractor length ratio {ratio:.2f} (max 1.15)")
     exp = dict(zip(("D1","D2","D3","D4","D5"), QUOTA[name]))

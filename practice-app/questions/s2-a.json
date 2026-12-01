@@ -216,10 +216,10 @@
     "select": 1,
     "stem": "Your repository holds application code plus Terraform under terraform/. Thirty developers work almost entirely in application code, but about 5 people edit infrastructure. Terraform naming and tagging rules are long, and you do not want them in context during application work. How should you configure them?",
     "options": [
-      "Add them to the root CLAUDE.md under an 'Infrastructure' heading so they are always available",
-      "Create a .claude/rules/ file with YAML frontmatter paths: [\"terraform/**/*\"] so the rules load only when editing matching files",
-      "Create a /terraform-rules slash command that infrastructure engineers run at the start of each session",
-      "Add them to the ~/.claude/CLAUDE.md of the five infrastructure engineers"
+      "Add them to the root CLAUDE.md under an 'Infrastructure' heading so every developer's session always has them available",
+      "Create a .claude/rules/ file with frontmatter paths: [\"terraform/**/*\"] so it loads only for matching files",
+      "Create a /terraform-rules slash command that infrastructure engineers run at the start of each session before editing",
+      "Add them to the ~/.claude/CLAUDE.md of the five infrastructure engineers so they load only for those people"
     ],
     "correct": [1],
     "explanation": "A path-scoped rule loads only when Claude edits files that match the glob. Application work does not carry the Terraform rules, and everyone who clones the repo gets them.",
@@ -239,9 +239,9 @@
     "select": 1,
     "stem": "The root CLAUDE.md includes 400 lines of GraphQL schema conventions. They are relevant in only a small share of sessions, yet they load in all of them and add token cost. GraphQL files live in several places, such as src/graphql/ and files named *.graphql inside feature folders. What is the best restructuring?",
     "options": [
-      "Delete the examples from the 400 lines and keep only short rules in the root CLAUDE.md",
+      "Delete the examples from the 400 lines and keep only short rules in the root CLAUDE.md to cut the token cost",
       "Move the conventions to each developer's ~/.claude/CLAUDE.md and let developers remove them when not needed",
-      "Place a CLAUDE.md in every feature folder that contains GraphQL files, each repeating the conventions",
+      "Place a CLAUDE.md in every feature folder that contains GraphQL files, each repeating the full set of conventions",
       "Move the conventions into a .claude/rules/ file whose frontmatter paths use glob patterns matching the GraphQL files"
     ],
     "correct": [3],
@@ -332,10 +332,10 @@
     "select": 1,
     "stem": "You are about to have Claude Code implement a discount-calculation module. Requirements include several edge cases (stacked coupons, zero-price items, rounding) and a performance target of pricing 10,000 line items in under 50 ms. Which approach is most likely to give reliable results?",
     "options": [
-      "Write one long prompt listing every requirement and accept the first implementation if it looks reasonable",
-      "Write a test suite covering expected behavior, edge cases, and the performance requirement first, then iterate by sharing test failures with Claude",
-      "Have Claude implement the module first, then ask it to add tests that confirm what it built",
-      "Use plan mode to design the module and then execute the plan without writing any tests"
+      "Write one detailed prompt listing every requirement, edge case, and the performance target, and accept the first reasonable implementation",
+      "Write tests for the behavior, edge cases, and performance target first, then iterate by sharing failures with Claude",
+      "Have Claude implement the module first, then ask it to write tests that confirm the behavior it built",
+      "Use plan mode to design the module and then execute the plan, relying on code review to catch edge cases"
     ],
     "correct": [1],
     "explanation": "Writing tests first turns the requirements into checks. Sharing the failures with Claude guides each round of improvement toward the stated behavior.",
@@ -355,10 +355,10 @@
     "select": 1,
     "stem": "Your team is asked to add a caching layer to the product-catalog API. Nobody on the team has built one before, and you worry about missing considerations such as invalidation and failure behavior. What is the best way to use Claude Code before it writes any code?",
     "options": [
-      "Specify a five-minute TTL and an in-memory cache in the prompt, then implement",
-      "Implement the simplest in-memory cache first and fix problems as they appear in production",
-      "Ask Claude to interview you with questions about the design, such as invalidation strategy and failure modes, before implementing",
-      "Give Claude three input and output examples of cached responses and ask it to infer the design"
+      "Specify a five-minute TTL and an in-memory cache in the prompt, then have Claude implement it directly",
+      "Implement the simplest in-memory cache first and fix invalidation or failure problems as they appear in production",
+      "Ask Claude to interview you about design questions, such as invalidation and failure modes, before implementing",
+      "Give Claude three input and output examples of cached responses and ask it to infer the whole design"
     ],
     "correct": [2],
     "explanation": "The interview pattern has Claude ask questions that surface considerations you may not have thought of. It suits unfamiliar domains such as caching.",
@@ -402,9 +402,9 @@
     "select": 1,
     "stem": "Invoice totals from generated code are wrong for three linked reasons: the discount is applied before tax in one function, rounding happens per line item, and currency conversion runs at the wrong step. Fixing any one of them changes how the others behave. How should you ask Claude Code to fix them?",
     "options": [
-      "Describe all three issues together in one detailed message, with expected totals, so Claude can fix them as a set",
-      "Fix them one at a time in separate prompts, starting with the discount order",
-      "Open three parallel sessions and ask each session to fix one issue independently",
+      "Describe all three issues in one detailed message, with expected totals, so Claude can fix them together",
+      "Fix them one at a time in separate prompts, starting with the discount order, and re-test after each fix",
+      "Open three parallel sessions and ask each session to fix one of the issues independently, then merge the results",
       "Fix the first issue, run /compact, and then describe the second to keep context short"
     ],
     "correct": [0],
@@ -472,9 +472,9 @@
     "stem": "An internal refactoring tool built on the Agent SDK must never modify files under db/migrations/, because those are already applied in production. The system prompt says so, yet in about 3% of runs Claude edits a migration file anyway. What is the most reliable fix?",
     "options": [
       "Rewrite the system prompt rule in stronger language and add it to the end of every user message",
-      "Add a hook that intercepts outgoing tool calls and blocks any write to db/migrations/, returning a message that explains why",
-      "Add few-shot examples showing Claude refusing to edit migration files",
-      "Add a reviewer subagent that flags migration edits in the final diff after the run"
+      "Add a hook that intercepts outgoing tool calls and blocks writes to db/migrations/, explaining why",
+      "Add several few-shot examples to the system prompt showing Claude declining requests to edit migration files",
+      "Add a reviewer subagent that flags migration edits in the final diff after each run completes"
     ],
     "correct": [1],
     "explanation": "A hook that intercepts tool calls enforces the rule in code, so the edit cannot happen. Prompt instructions are probabilistic and have a non-zero failure rate.",
@@ -494,10 +494,10 @@
     "select": 1,
     "stem": "On Monday you analyzed 45 files of the legacy order module in a named session. Over two days, teammates refactored 40 of those files. You need to continue the work on the module. What is the most reliable approach?",
     "options": [
-      "Resume the named session with --resume and continue, since Claude will notice what changed",
-      "Resume the session and list the 40 changed files so Claude re-analyzes each one",
-      "Start a new session and give it a structured summary of the earlier findings, noting that the code has since changed",
-      "Use fork_session on the Monday session and continue in the fork"
+      "Resume the named session with --resume and continue, trusting Claude to notice which files have changed",
+      "Resume the session and list the 40 changed files so Claude re-analyzes each one before continuing",
+      "Start a new session seeded with a structured summary of earlier findings, noting the code has changed",
+      "Use fork_session on the Monday session so the work continues in a fresh branch from that baseline"
     ],
     "correct": [2],
     "explanation": "Most of the earlier tool results are now stale. A new session seeded with a structured summary is more reliable than resuming a conversation full of outdated results.",
@@ -517,9 +517,9 @@
     "select": 1,
     "stem": "You finished a long, expensive analysis of the checkout service and now want to compare two refactoring approaches (event-driven versus a synchronous service layer). Each approach should be explored independently, without one affecting the other. What is the best approach?",
     "options": [
-      "Try the first approach, then tell Claude to forget it and try the second in the same session",
-      "Resume the named session in two terminals and try one approach in each",
-      "Start two fresh sessions and repeat the full checkout analysis in each",
+      "Try the first approach, then tell Claude to disregard it completely and try the second in the same session",
+      "Resume the named session in two terminals and try one approach in each of them",
+      "Start two fresh sessions and repeat the full checkout analysis in each one before trying anything",
       "Use fork_session to create two independent branches from the shared analysis baseline, one per approach"
     ],
     "correct": [3],
@@ -564,10 +564,10 @@
     "select": 1,
     "stem": "A docs pipeline asks Claude to return a JSON summary of each function (name, parameters, return type) for a documentation site. In about 4% of responses the JSON has syntax errors or is wrapped in explanatory prose, which breaks the parser. What is the most reliable fix?",
     "options": [
-      "Add a regular expression that strips surrounding text, then retry on any parse failure",
-      "Add five few-shot examples of correctly formatted JSON to the prompt",
-      "Define the summary as a tool with a JSON schema for its input, force that tool, and read the structured data from the tool_use response",
-      "Send each failed response to a second Claude call that repairs the JSON"
+      "Add a regular expression that strips any surrounding text, then retry the request on any parse failure",
+      "Add five few-shot examples of correctly formatted JSON, with no surrounding text, to the prompt",
+      "Define a tool with a JSON schema, force it, and read the structured data from the tool_use response",
+      "Send each failed response to a second Claude call that repairs the JSON before it reaches the parser"
     ],
     "correct": [2],
     "explanation": "Tool use with a JSON schema is the most reliable way to get schema-compliant output, because it removes JSON syntax errors. Forcing the tool means the model returns the structured call instead of text.",
@@ -657,10 +657,10 @@
     "select": 1,
     "stem": "A refactoring tool has a coordinator that spawns four subagents, one per service. In one run, a subagent's test-runner call times out. The subagent returns only 'Operation failed,' and the coordinator aborts the whole refactor, throwing away three completed services. What is the best redesign?",
     "options": [
-      "Have the subagent retry transient failures locally, and if it cannot recover, return structured error context: failure type, what was attempted, partial results, and possible alternatives",
-      "Have the subagent return an empty result marked as success so the coordinator can continue",
-      "Have the coordinator restart all four subagents from scratch whenever any one reports a failure",
-      "Have each subagent write errors to a shared log that the coordinator reads after all work is finished"
+      "Let the subagent retry transient failures, then return structured error context: failure type, attempts, partial results, alternatives",
+      "Have the subagent return an empty result marked as success so the coordinator can carry on with the other three services",
+      "Have the coordinator restart all four subagents from scratch whenever any one of them reports a failure, to get a clean run",
+      "Have each subagent write its errors to a shared log that the coordinator reads once all four subagents have finished its work"
     ],
     "correct": [0],
     "explanation": "Local retry handles transient problems. Structured error context lets the coordinator decide whether to retry, use partial results, or try something else, without losing finished work.",
@@ -680,10 +680,10 @@
     "select": 1,
     "stem": "Your team lets Claude Code generate unit tests, and an audit shows 97% of them are accurate overall. A manager wants to drop human review for tests where Claude reports high confidence. What is the best next step before reducing review?",
     "options": [
-      "Drop review for all high-confidence tests, since 97% is above the team's target",
-      "Drop review for tests above 90% self-reported confidence and re-check after a month",
-      "Measure accuracy by test type and code area, and sample high-confidence tests with stratified random sampling to find weak segments and new error patterns",
-      "Ask Claude to re-rate its confidence a second time and automate only tests rated high both times"
+      "Drop review for all high-confidence tests, since 97% overall accuracy is above the team's target and review is costly",
+      "Drop review for tests above 90% self-reported confidence and re-check accuracy after a month of production use",
+      "Measure accuracy by test type and code area, and stratified-sample high-confidence tests to find weak segments",
+      "Ask Claude to re-rate its confidence a second time and automate only tests it rates high both times"
     ],
     "correct": [2],
     "explanation": "An overall 97% can hide poor accuracy on certain test types or code areas. Checking each segment, and sampling high-confidence outputs in each, shows whether it is safe to reduce review.",

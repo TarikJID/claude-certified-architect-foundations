@@ -77,10 +77,10 @@
     "select": 1,
     "stem": "Your coordinator's agentic loop ends as soon as Claude's response contains any text. In about 9% of runs, Claude writes a short sentence such as \"Now I'll check the policy papers\" alongside a tool call. The loop exits before the tool runs, and the report is built from incomplete findings. What change fixes this most reliably?",
     "options": [
-      "Add a system prompt instruction telling Claude never to write text in a response that also contains tool calls.",
+      "Add a system prompt instruction telling Claude never to write any text in a response that also contains tool calls.",
       "End the loop when the response contains a completion phrase such as \"RESEARCH COMPLETE\", and keep running otherwise.",
-      "Continue the loop while stop_reason is \"tool_use\", execute the requested tools, and end only when stop_reason is \"end_turn\".",
-      "Run a fixed maximum of eight iterations and treat the last response as the final answer."
+      "Continue while stop_reason is \"tool_use\", run the requested tools, and end only on stop_reason \"end_turn\".",
+      "Run a fixed maximum of eight iterations and treat the last response as the final answer, whatever it contains."
     ],
     "correct": [2],
     "explanation": "The stop_reason field tells you what Claude wants next. \"tool_use\" means it wants tools run, so the loop continues. \"end_turn\" means it is done. Checking for text is the wrong signal, because text can appear in either case.",
@@ -100,8 +100,8 @@
     "select": 1,
     "stem": "For broad topics, your coordinator's loop is capped at 10 iterations, and the cap is the only thing that stops it. On large topics, runs are cut off while Claude is still requesting searches, and the delivered reports are partial. What's the best fix?",
     "options": [
-      "End the loop on stop_reason \"end_turn\", and keep an iteration limit only as a safety backstop for runaway runs.",
-      "Raise the cap to 50 so that every topic finishes before it is reached.",
+      "End the loop on stop_reason \"end_turn\", keeping an iteration limit only as a safety backstop.",
+      "Raise the cap to 50 so that every topic finishes before the cap is reached, even the very broad ones.",
       "Ask Claude at the start to estimate how many iterations the topic needs, and use that number as the cap.",
       "Replace the loop with a fixed sequence of search, analysis, and synthesis calls that always runs the same steps."
     ],
@@ -147,8 +147,8 @@
     "select": 1,
     "stem": "Your coordinator has AgentDefinitions for four subagents, but in testing it never delegates. It answers from its own reasoning using the web search and Read tools it holds. The definitions have clear descriptions and system prompts. What is the most likely cause?",
     "options": [
-      "The subagent system prompts are too long for the coordinator to process.",
-      "The subagent descriptions must be repeated in the coordinator's user message on every turn.",
+      "The subagent system prompts are too long for the coordinator to process alongside its other instructions.",
+      "The subagent descriptions must be repeated in the coordinator's user message on every turn of the loop.",
       "Subagents can only be spawned after the coordinator has called each of its own tools at least once.",
       "The coordinator's allowedTools does not include \"Task\", the tool used to spawn subagents."
     ],
@@ -170,10 +170,10 @@
     "select": 1,
     "stem": "The synthesis subagent returns a report with claims but no sources. The coordinator invokes it with the prompt \"Synthesize the research findings gathered so far\" after the search and document subagents have finished. What's the most effective fix?",
     "options": [
-      "Give the synthesis subagent a shared memory store where earlier subagents write their results.",
-      "Include the complete findings from the search and analysis subagents, with their source details, directly in the synthesis subagent's prompt.",
-      "Resume the search subagent's session and ask it to write the synthesis itself.",
-      "Add a line to the synthesis system prompt telling it to always remember what the other agents found."
+      "Give the synthesis subagent a shared memory store where the earlier subagents write their results for later reading.",
+      "Put the complete findings from the search and analysis subagents, with sources, directly in the synthesis prompt.",
+      "Resume the search subagent's session and ask it to write the synthesis itself, using what it already found.",
+      "Add a line to the synthesis system prompt telling it to always remember what the other agents found earlier."
     ],
     "correct": [1],
     "explanation": "Subagents do not inherit the coordinator's history and do not share memory. They only know what is in their own prompt. So the coordinator must put the full findings, including sources, into that prompt.",
@@ -193,10 +193,10 @@
     "select": 1,
     "stem": "A topic needs three independent searches. Your coordinator issues one Task call per turn, waits for the result, then issues the next. A run takes about three times as long as a single search. What should you change?",
     "options": [
-      "Create three coordinators, one per subtopic, and merge their reports afterward.",
+      "Create three separate coordinators, one for each subtopic, and merge their three reports afterward.",
       "Tell the subagents to pass results directly to each other so they do not wait on the coordinator.",
-      "Have the coordinator emit all three Task tool calls in a single response so the subagents run in parallel.",
-      "Combine the three subtopics into one long search prompt so a single call covers all of them."
+      "Have the coordinator emit all three Task calls in one response so the subagents run in parallel.",
+      "Combine the three subtopics into one long search prompt so that a single call covers all of them."
     ],
     "correct": [2],
     "explanation": "When several Task calls appear in one coordinator response, the subagents run in parallel. Spreading them over separate turns makes them run one after another.",
@@ -216,10 +216,10 @@
     "select": 1,
     "stem": "The coordinator's prompt to the search subagent lists exact steps: \"Run these three queries, open the first five results of each, then copy the headings.\" On niche topics, where those queries return little, the subagent follows the steps anyway and returns thin results. What's the best change?",
     "options": [
-      "State the research goal and the quality criteria for sources, and let the subagent decide how to search.",
-      "Add more detailed steps that cover the niche-topic cases you have seen.",
-      "Lower the number of results the subagent opens, to speed up runs.",
-      "Tell the subagent to follow the steps exactly and to report when results are thin."
+      "State the research goal and source quality criteria, and let the subagent decide how to search.",
+      "Add more detailed steps that cover each of the niche-topic cases you have already seen in testing.",
+      "Lower the number of results that the subagent opens for each query, to speed up the runs.",
+      "Tell the subagent to follow the steps exactly as written and to report whenever results are thin."
     ],
     "correct": [0],
     "explanation": "Coordinator prompts work better when they say what to achieve and what good looks like, not how to do each step. That leaves the subagent free to adapt when a topic is unusual.",
@@ -263,10 +263,10 @@
     "select": 1,
     "stem": "The web search tool returns dates as Unix timestamps, the document tool returns ISO 8601 strings, and a paper database returns numeric status codes (1 for preprint, 2 for published). The synthesis output misorders events and mislabels papers. What's the most reliable fix?",
     "options": [
-      "Add a system prompt table that explains every format and asks the model to convert them.",
-      "Ask each subagent to rewrite its tool outputs in prose before returning them.",
-      "Add few-shot examples of timestamp conversion to the synthesis prompt.",
-      "Add a PostToolUse hook that normalizes the dates and status codes into one format before the model sees the results."
+      "Add a system prompt table that explains every date format and status code and asks the model to convert them.",
+      "Ask each subagent to rewrite its tool outputs as plain prose summaries before returning them to the coordinator.",
+      "Add few-shot examples of timestamp and status code conversion to the synthesis prompt for the model to follow.",
+      "Add a PostToolUse hook that converts dates and status codes to one format before the model sees them."
     ],
     "correct": [3],
     "explanation": "A PostToolUse hook runs on every tool result before the model reads it. So the conversion is always done, in code, in the same way.",
@@ -286,10 +286,10 @@
     "select": 1,
     "stem": "Legal requires that research subagents never fetch content from a list of licensed-content domains. Despite a clear system prompt rule, about 3% of runs still fetch from them. What should you implement?",
     "options": [
-      "Repeat the rule in each subagent prompt and add few-shot examples of refusing such fetches.",
-      "Add a hook that intercepts outgoing fetch calls, blocks any to a listed domain, and returns a message that steers the agent to allowed sources.",
-      "Add a final reviewer subagent that deletes any content that came from a listed domain.",
-      "Remove the fetch tool and rely only on the search tool's snippets."
+      "Repeat the rule in each subagent's prompt and add few-shot examples that show refusing such fetches.",
+      "Add a hook that intercepts outgoing fetch calls and blocks any to a listed domain, steering to allowed sources.",
+      "Add a final reviewer subagent that deletes any content that came from a listed domain before publishing.",
+      "Remove the fetch tool and rely only on the search tool's snippets for all of the research sources."
     ],
     "correct": [1],
     "explanation": "A rule that must hold every time needs code that enforces it. A hook sees each outgoing call and can stop it before it runs. The message to the agent lets the run continue with allowed sources.",
@@ -309,10 +309,10 @@
     "select": 1,
     "stem": "A premium paid-database tool charges per query. Policy says any single query estimated above $50 needs analyst approval. Prompt instructions are sometimes ignored, and an unexpected $400 charge occurred last week. How should you enforce the policy?",
     "options": [
-      "Ask the model to state its estimated cost before each query and proceed if the estimate is under $50.",
-      "Move the paid tool to its own subagent and trust that subagent's system prompt to ask for approval.",
-      "Use a tool call interception hook that blocks queries above the threshold and redirects them to an approval workflow.",
-      "Review the monthly invoice and tighten the prompt wording whenever a budget is exceeded."
+      "Ask the model to state its estimated cost before each query and proceed whenever the estimate is under $50.",
+      "Move the paid tool to its own subagent and trust that subagent's system prompt to ask for approval first.",
+      "Use a tool call interception hook that blocks queries above the threshold and sends them to approval.",
+      "Review the monthly invoice and tighten the prompt wording each time that a budget has been exceeded."
     ],
     "correct": [2],
     "explanation": "A spending limit is a business rule with a real cost when it fails. A hook that checks every call enforces it every time, and it can send the blocked call to a person for approval.",
@@ -330,20 +330,20 @@
     "task": "1.5",
     "type": "multi",
     "select": 2,
-    "stem": "Which two requirements in the research system are best implemented with hooks rather than prompt instructions? (Select two.)",
+    "stem": "A security review of the research system finds two problems. Scraped pages sometimes put personal email addresses into tool results, and these then appear in published reports. Also, subagents occasionally call the report-writer tool with an output path outside the /reports folder. Prompt rules reduced both problems but did not remove them. Which two changes guarantee compliance? (Select two.)",
     "options": [
-      "Reports should use a neutral, formal tone.",
-      "No subagent may call the web fetch tool on domains in a compliance blocklist.",
-      "The coordinator should prefer broader decomposition on ambiguous topics.",
-      "Subagents should keep their search queries concise.",
-      "Publication dates from three differently formatted tools must be converted to one format before the model reasons over them."
+      "Add a PostToolUse hook that redacts email addresses from scraped-page results before the model processes them.",
+      "Add a stricter, capitalized line to every subagent prompt that forbids email addresses and outside paths.",
+      "Add a tool call interception hook that blocks report-writer calls with a path outside /reports and names the allowed path.",
+      "Add few-shot examples that show paths inside /reports and show email addresses being left out of reports.",
+      "Add a final reviewer subagent that reads each report and asks the writer to fix any problems it notices."
     ],
-    "correct": [1, 4],
-    "explanation": "Hooks give guarantees. A blocklist is a rule that must never be broken, so an interception hook fits. Date formats can be converted in code before the model sees them, so a PostToolUse hook fits.",
+    "correct": [0, 2],
+    "explanation": "Both problems are rules that must hold every time. A PostToolUse hook removes the emails in code before the model sees them. An interception hook stops a bad path before the call runs. Prompts and examples only make a violation less likely.",
     "whyWrong": {
-      "0": "Tone is a style preference. A prompt handles it well, and a small miss is not a violation.",
-      "2": "Decomposition breadth is a judgement call the model should make, so a prompt is the right place.",
-      "3": "Query style is a soft preference with no cost when it is missed."
+      "1": "A stricter prompt is still probabilistic. It already failed to remove the problems.",
+      "3": "Examples improve the odds but cannot guarantee that no email or bad path slips through.",
+      "4": "A reviewer is another model step that can miss problems, and the bad write may already have happened."
     },
     "source": "original"
   },
@@ -358,8 +358,8 @@
     "options": [
       "Resume the named session with --resume and ask Claude to continue as if its earlier tool results were current.",
       "Start a new session and inject a structured summary of the earlier findings, then re-check what changed.",
-      "Fork the old session so the stale results are kept in a separate branch.",
-      "Resume the session and ask Claude to ignore anything older than two weeks."
+      "Fork the old session so that the stale tool results are kept in a separate branch for later reference.",
+      "Resume the session and ask Claude to ignore any tool results that are older than two weeks."
     ],
     "correct": [1],
     "explanation": "When the old tool results are stale, a fresh session that starts from a clean summary is more reliable than resuming. The summary keeps the useful findings without the outdated raw results.",
@@ -379,10 +379,10 @@
     "select": 1,
     "stem": "An analyst has a named session in which Claude analyzed 40 reports yesterday. This morning one report was revised. The rest of the session context is still valid. What's the most efficient way to proceed?",
     "options": [
-      "Resume the named session with --resume and tell Claude which report changed so it re-analyzes just that one.",
-      "Start a new session and have Claude read all 40 reports again.",
-      "Resume the session without mentioning the change, since Claude will detect the edit by itself.",
-      "Fork the session and ask both branches to re-analyze all 40 reports for comparison."
+      "Resume the named session with --resume and tell Claude which report changed so it re-analyzes that one.",
+      "Start a new session and have Claude read and analyze all 40 reports again from scratch to be safe.",
+      "Resume the session without mentioning the change, since Claude will notice by itself that a report was edited.",
+      "Fork the session and ask both branches to re-analyze all 40 reports so the results can be compared."
     ],
     "correct": [0],
     "explanation": "Most of the earlier context is still good, so resuming saves work. Claude does not know a source has changed unless you say so. Naming the changed report lets it re-analyze only that one.",
@@ -402,10 +402,10 @@
     "select": 1,
     "stem": "After a completed analysis of regulatory filings, you want to try two report structures, one organized by time and one by theme, starting from the same analysis, without either attempt affecting the other. What should you use?",
     "options": [
-      "Run both structures one after the other in the same session and compare the final messages.",
-      "Start two new sessions and repeat the whole analysis in each.",
-      "Ask Claude to produce both structures in one response and pick one.",
-      "Create two branches with fork_session from the shared analysis baseline."
+      "Run both structures one after the other in the same session and compare the two final messages afterward.",
+      "Start two brand-new sessions and repeat the whole filings analysis from the beginning in each of them.",
+      "Ask Claude to produce both report structures in a single response and then pick whichever one looks better.",
+      "Create two branches with fork_session, both starting from the shared analysis baseline."
     ],
     "correct": [3],
     "explanation": "fork_session makes independent branches that start from the same saved analysis. Each branch can go its own way, and neither changes the other.",
@@ -449,10 +449,10 @@
     "select": 1,
     "stem": "The description for extract_data_points is clear, yet the coordinator calls the web search tool whenever a user uploads a paper. You find this line in the system prompt: \"Always search for the latest statistics before answering any question about numbers.\" What's the most effective first step?",
     "options": [
-      "Add more few-shot examples of uploaded papers being analyzed.",
+      "Add more few-shot examples showing uploaded papers being analyzed with the extraction tool.",
       "Reword the system prompt line so it no longer implies a web search for every question about numbers.",
-      "Rename extract_data_points to a shorter name.",
-      "Remove the web search tool from the coordinator and from every subagent."
+      "Rename extract_data_points to a shorter name so that the model finds it more easily among the other tools.",
+      "Remove the web search tool from the coordinator and from every subagent in the research system."
     ],
     "correct": [1],
     "explanation": "Strong wording in a system prompt can create a link between a keyword, like \"numbers\", and one tool. That link can override good tool descriptions. Fixing the wording removes the cause.",
@@ -472,10 +472,10 @@
     "select": 1,
     "stem": "Your web search subagent has 18 tools: search, fetch, document readers, report writers, and database connectors. It frequently picks the wrong tool, and sometimes writes report sections itself. What's the best fix?",
     "options": [
-      "Add a paragraph to its system prompt ranking all 18 tools by priority.",
-      "Set tool_choice to \"any\" so that it always selects one of the 18 tools decisively.",
-      "Restrict it to the 4 or 5 tools its search role needs, and give the others to the agents whose roles use them.",
-      "Split the 18 tools across two copies of the same subagent, 9 tools each."
+      "Add a long paragraph to its system prompt that ranks all 18 tools by their priority for each task.",
+      "Set tool_choice to \"any\" so that it always selects one of the 18 tools decisively on each turn.",
+      "Restrict it to the 4 or 5 tools its search role needs, moving the rest to the agents that use them.",
+      "Split the 18 tools across two copies of the same subagent, 9 tools each, and let the coordinator alternate between them."
     ],
     "correct": [2],
     "explanation": "Too many tools make each choice harder. Tools outside an agent's role also tempt it to do other agents' work. A small set matched to the role fixes both problems.",
@@ -495,10 +495,10 @@
     "select": 1,
     "stem": "The report-generation subagent has two tools: submit_table_report for financial sources and submit_narrative_report for news sources. In 8% of runs it replies with conversational text instead of calling either tool, and the pipeline fails. Either tool may be right, depending on the input. What should you set?",
     "options": [
-      "tool_choice \"auto\" with a stronger system prompt line that demands a tool call.",
-      "tool_choice forced to submit_table_report.",
-      "Parse the conversational text and convert it into a report inside the pipeline.",
-      "tool_choice \"any\", so the model must call a tool but can choose which one."
+      "tool_choice \"auto\" with a stronger system prompt line that demands a tool call on every single run.",
+      "tool_choice forced to submit_table_report, so that the model always calls exactly one specific tool.",
+      "Parse the conversational text and convert it into a report inside the pipeline whenever no tool is called.",
+      "tool_choice \"any\", so the model must call one of the two tools but can choose which one fits."
     ],
     "correct": [3],
     "explanation": "\"any\" guarantees that some tool is called, and the model still picks the one that fits the input. That fixes the missing calls without removing the choice.",
@@ -518,10 +518,10 @@
     "select": 1,
     "stem": "A document analysis subagent works over a local folder of 500 interview transcripts. It must find every transcript with a name like *-2025-*.txt that mentions \"licensing fee\". What's the most efficient approach?",
     "options": [
-      "Use Glob to list the files that match the name pattern, then Grep those files for \"licensing fee\".",
-      "Use Read on every file in the folder and filter the results in context.",
-      "Use Grep for \"2025\" across all files and treat the matches as the name filter.",
-      "Use Bash to join all the files into one and Read the combined file."
+      "Use Glob to list files matching the name pattern, then Grep those files for \"licensing fee\".",
+      "Use Read on every file in the folder, one after another, and filter the matching ones in context.",
+      "Use Grep for \"2025\" across all of the files and treat the matches as the file name filter.",
+      "Use Bash to join all of the files into one big file and then Read the combined file."
     ],
     "correct": [0],
     "explanation": "Glob matches file names and Grep searches file contents. Using each for its own job finds the right files without loading everything into context.",
@@ -541,10 +541,10 @@
     "select": 1,
     "stem": "The document analysis subagent is told: \"Only include high-confidence, relevant sources and be conservative.\" Editors find that about 40% of the included sources are tangential or marketing material, and they have stopped trusting the source list. What should you do?",
     "options": [
-      "Raise the threshold in the instruction from \"high\" confidence to \"very high\" confidence.",
-      "Ask the subagent for a self-reported confidence score and drop sources below 8 out of 10.",
-      "Replace the vague instruction with explicit categorical criteria: include peer-reviewed or primary-data sources on the subtopic, and exclude marketing and opinion pieces.",
-      "Add a second subagent that re-reads every source and votes on its relevance."
+      "Raise the threshold in the instruction from \"high\" confidence to \"very high\" confidence, and tell the subagent to be stricter.",
+      "Ask the subagent for a self-reported confidence score for each source and drop those below 8 out of 10.",
+      "Define explicit categories: include peer-reviewed or primary-data sources, exclude marketing and opinion pieces.",
+      "Add a second subagent that re-reads every included source and votes on whether it is relevant."
     ],
     "correct": [2],
     "explanation": "Words like \"conservative\" or \"high-confidence\" do not tell the model what to include. Specific categories do. Clear rules about what counts and what does not give consistent results.",
@@ -564,10 +564,10 @@
     "select": 1,
     "stem": "The synthesis subagent must hand structured claims (claim, source URL, date) to the report generator. About 5% of the time its reply is malformed JSON or has prose around the JSON, which breaks the parser. What's the most reliable fix?",
     "options": [
-      "Add \"Return ONLY valid JSON, no other text\" to the prompt in capital letters.",
-      "Define a tool whose input schema describes the claim structure, and read the result from the tool_use response.",
-      "Add a regex cleanup step that strips text outside the first and last braces.",
-      "Retry the call up to five times until the output parses."
+      "Add \"Return ONLY valid JSON, no other text\" to the prompt, in capital letters, so Claude complies.",
+      "Define a tool whose input schema describes the claim structure and read the result from tool_use.",
+      "Add a regex cleanup step that strips any text found outside the first and last braces of the reply.",
+      "Retry the call up to five times until the output finally parses as valid JSON."
     ],
     "correct": [1],
     "explanation": "When Claude fills in a tool's JSON schema, the output follows the schema, so syntax errors go away. This is the most reliable way to get structured output.",
@@ -587,10 +587,10 @@
     "select": 1,
     "stem": "To cut cost by 50%, a manager proposes moving the whole research run to the Message Batches API. In that run the coordinator repeatedly calls search tools and reads the results before deciding what to do next. What's the right assessment?",
     "options": [
-      "Batch only single-pass work that needs no mid-request tool execution, such as overnight formatting of collected findings, and keep the tool-calling loop on the synchronous API.",
+      "Batch only single-pass work, such as overnight formatting of findings, and keep the tool loop synchronous.",
       "Move the whole run to batch, because tools can be executed in the middle of a batch request and results returned.",
-      "Move the whole run to batch, and use custom_id values to feed tool results back into each request.",
-      "Keep everything synchronous, because batch results cannot be matched to the requests that produced them."
+      "Move the whole run to batch, and use custom_id values to feed each tool result back into the right request.",
+      "Keep everything synchronous, because batch results cannot be matched to the requests that produced them at all."
     ],
     "correct": [0],
     "explanation": "The Batches API is cheaper but cannot run tools mid-request and return results. Work that is single-pass and not urgent fits it. The back-and-forth tool loop does not.",
@@ -610,10 +610,10 @@
     "select": 1,
     "stem": "The synthesis agent receives 12 subagent outputs joined into one input of about 60,000 tokens. Its reports reliably cover the first and last few sources but omit findings from the middle ones. What's the most effective change?",
     "options": [
-      "Ask the synthesis agent to read the input twice before writing.",
-      "Move the middle sources to the end of the input in a random order on each run.",
-      "Cut every subagent output to its first 200 words.",
-      "Put a key-findings summary at the start of the input and organize the detailed results under explicit section headers."
+      "Ask the synthesis agent to read the whole input twice before it starts writing the final report.",
+      "Move the middle sources to the end of the input in a random order on each run of the pipeline.",
+      "Cut every subagent output down to its first 200 words so that the combined input becomes much shorter.",
+      "Open the input with a key-findings summary and organize the detail under explicit section headers."
     ],
     "correct": [3],
     "explanation": "Models handle the start and end of a long input best and can miss the middle. A summary at the top and clear headers make the important findings easy to find wherever they are.",
@@ -633,10 +633,10 @@
     "select": 1,
     "stem": "The document analysis subagent returns long reasoning chains and full page text. The synthesis agent has a limited context budget and starts dropping details. What's the best change?",
     "options": [
-      "Give the synthesis agent a larger summarization prompt so it compresses the text it receives.",
-      "Change the document analysis subagent to return structured data (key facts, citations, dates, and relevance scores) instead of verbose content and reasoning.",
-      "Ask the document analysis subagent to return only a one-paragraph summary.",
-      "Have the coordinator discard the lowest-ranked half of the outputs."
+      "Give the synthesis agent a larger summarization prompt so that it compresses the long text it receives from upstream.",
+      "Have the subagent return structured data (key facts, citations, dates, relevance scores), not verbose text.",
+      "Ask the document analysis subagent to return only a one-paragraph summary of each document it reads.",
+      "Have the coordinator discard the lowest-ranked half of the outputs before passing them to synthesis."
     ],
     "correct": [1],
     "explanation": "When a downstream agent has little room, fix the upstream output. Structured facts with citations and dates are short and keep what synthesis needs. Reasoning chains and raw text do not.",
@@ -680,10 +680,10 @@
     "select": 1,
     "stem": "Your pipeline auto-publishes claim extractions that the model marks high-confidence. A check shows 97% overall accuracy, so the team plans to cut human review. Reviewers suspect errors cluster in scanned PDFs and table figures. What should happen before reducing review?",
     "options": [
-      "Raise the confidence threshold to 99% and then reduce review.",
-      "Ask the model to rate its own confidence again after publishing.",
-      "Measure accuracy by document type and field, using stratified random samples of the high-confidence extractions.",
-      "Accept the 97% figure, since it is higher than typical human accuracy."
+      "Raise the confidence threshold to 99% and then reduce human review for everything above that threshold.",
+      "Ask the model to rate its own confidence again after publishing and compare it with the earlier ratings.",
+      "Measure accuracy by document type and field, with stratified samples of high-confidence extractions.",
+      "Accept the 97% figure, since it is higher than the typical accuracy of human reviewers on such work."
     ],
     "correct": [2],
     "explanation": "A high overall number can hide weak spots. Sampling across document types and fields shows where errors really are. It also shows whether high-confidence outputs are truly safe to automate.",

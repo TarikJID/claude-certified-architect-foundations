@@ -92,3 +92,5 @@ Round-1 output showed the correct option was the longest one in ~78% of single-a
 - Per file, the average ratio (correct length ÷ mean distractor length) is **at most 1.15**.
 - Fix by making distractors as specific and complete as the key (same level of concrete detail, a plausible
   reason clause), or by tightening the key. Never change which option is correct, never weaken the idea tested.
+- Symmetric limit (added same day, so an over-correction doesn't create the opposite tell): the correct option is
+  strictly **shortest** in at most 10 single items per file, and the average ratio is **at least 0.85**.

@@ -2,8 +2,8 @@
 Usage: python3 -I keydiff.py questions/s1-a.json ...  (run from practice-app/)"""
 import json, subprocess, sys
 
-for path in sys.argv[1:]:
-    old = json.loads(subprocess.run(["git", "show", "HEAD:practice-app/" + path], capture_output=True, text=True, check=True).stdout)
+for path in [a for a in sys.argv[1:] if not a.startswith("--ref=")]:
+    old = json.loads(subprocess.run(["git", "show", (sys.argv[1][6:] if sys.argv[1].startswith("--ref=") else "HEAD") + ":practice-app/" + path], capture_output=True, text=True, check=True).stdout)
     new = json.load(open(path))
     o = {q["id"]: q for q in old}
     changed_key = [q["id"] for q in new if q["id"] in o and q["correct"] != o[q["id"]]["correct"]]
