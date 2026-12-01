@@ -148,7 +148,7 @@
     "options": [
       "Set tool_choice to \"any\" on the first request so that the model is always required to call some tool.",
       "Write \"always call extract_metadata first\" in capital letters at the top of the system prompt and in each tool description.",
-      "Hold back the enrichment tools until a separate service call has confirmed that the metadata step finished.",
+      "Add three few-shot examples to the prompt in which extract_metadata is always called before match_to_catalog.",
       "Force the first request with tool_choice {\"type\": \"tool\", \"name\": \"extract_metadata\"}, then run enrichment in later turns."
     ],
     "correct": [3],
@@ -156,7 +156,7 @@
     "whyWrong": {
       "0": "\"any\" guarantees some tool call, not which one. It could still be match_to_catalog.",
       "1": "Emphasis in a prompt can still be ignored in some runs.",
-      "2": "This builds extra infrastructure when a single request setting does the job."
+      "2": "Examples make the right order more likely, but the model can still skip the step in some runs."
     },
     "source": "original"
   },
