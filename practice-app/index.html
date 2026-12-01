@@ -127,7 +127,7 @@ const TARGET={D1:16,D2:11,D3:12,D4:12,D5:9};
 const PER_SCEN=15,N_SCEN=4,PASS=72,LIMIT_MIN=120;
 const LET="ABCDEFG";
 const app=document.getElementById('app');
-const S={qs:[],by:{},docs:{},store:null,view:'home',runId:null,idx:0,filter:'all',confirm:false,err:'',t0:0};
+const S={qs:[],by:{},docs:{},store:null,view:'home',runId:null,idx:0,filter:'all',confirm:false,err:'',t0:0,reported:new Set(),reportOpen:null};
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=p=>p+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -140,7 +140,9 @@ const LS_KEY='ccarf-practice-v1';
 const local={kind:'local',
  all(){try{const m=JSON.parse(localStorage.getItem(LS_KEY)||'{}');return Object.entries(m).map(([id,data])=>({id,data}))}catch(e){return []}},
  put(id,d){try{const m=JSON.parse(localStorage.getItem(LS_KEY)||'{}');m[id]=d;localStorage.setItem(LS_KEY,JSON.stringify(m))}catch(e){throw {message:'Browser storage is not available here.'}}},
- del(id){try{const m=JSON.parse(localStorage.getItem(LS_KEY)||'{}');delete m[id];localStorage.setItem(LS_KEY,JSON.stringify(m))}catch(e){}}
+ del(id){try{const m=JSON.parse(localStorage.getItem(LS_KEY)||'{}');delete m[id];localStorage.setItem(LS_KEY,JSON.stringify(m))}catch(e){}},
+ addReport(d){local.put(uid('report'),{kind:'report',...d})},
+ reports(){return local.all().filter(r=>r.data.kind==='report').map(r=>r.data)}
 };
 const withTimeout=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
 async function initStore(){
@@ -151,10 +153,13 @@ async function initStore(){
    const id=db&&user?await user.id():null;
    if(db&&id){
     const col=db.collection('data/users/'+id);
+    const rep=db.collection('reports');
     return {kind:'db',
      async all(){const s=await col.get();return s.docs.filter(d=>d.exists).map(d=>({id:d.id,data:d.data()}))},
      put:(k,d)=>col.doc(k).set(d),
-     del:k=>col.doc(k).delete()};
+     del:k=>col.doc(k).delete(),
+     addReport:d=>rep.add(d),
+     async reports(){const s=await rep.get();return s.docs.filter(d=>d.exists).map(d=>d.data())}};
    }
   }
  }catch(e){}
@@ -367,6 +372,17 @@ function renderResults(){
  app.querySelector('#retake').onclick=()=>startRun(run.examId);
  app.querySelector('#home').onclick=()=>{S.view='home';render();scrollTo(0,0)};
  app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.filter=b.dataset.f;renderResults()});
+ const keep=fn=>()=>{const y=scrollY;fn();renderResults();scrollTo(0,y)};
+ app.querySelectorAll('[data-report]').forEach(b=>b.onclick=keep(()=>{S.reportOpen=b.dataset.report}));
+ app.querySelectorAll('[data-cancelrep]').forEach(b=>b.onclick=keep(()=>{S.reportOpen=null}));
+ app.querySelectorAll('[data-send]').forEach(b=>b.onclick=async()=>{
+  const qid=b.dataset.send,note=(document.getElementById('rep-text')?.value||'').slice(0,2000);
+  const q=S.by[qid];b.disabled=true;
+  try{await S.store.addReport({qid,note,answered:run.answers[qid]||[],keyed:q.correct,runId:S.runId,at:Date.now()});S.reported.add(qid);S.reportOpen=null;S.err=''}
+  catch(e){S.err='The report could not be saved. Try again in a moment.'}
+  const y=scrollY;renderResults();scrollTo(0,y);
+ });
+ if(S.err){const p=document.createElement('p');p.className='err';p.textContent=S.err;app.querySelector('.qwrap').prepend(p)}
 }
 function reviewItem(run,it,i,q){
  const a=run.answers[q.id]||[],ok=isRight(run,q);
@@ -379,6 +395,7 @@ function reviewItem(run,it,i,q){
   ${it.p.map((o,k)=>`<div class="opt ${q.type==='multi'?'multi':''} ${q.correct.includes(o)?'right':a.includes(o)?'wrong':''}" style="cursor:default"><span class="let">${LET[k]}</span><span>${esc(q.options[o])}${a.includes(o)?' <b class="small">· your answer</b>':''}</span></div>`).join('')}
   <div class="why"><p><b>Why ${q.correct.map(letter).sort().join(' and ')}:</b> ${esc(q.explanation)}</p>${wrongPicked.map(o=>`<p><b>Why not ${letter(o)}:</b> ${esc(q.whyWrong?.[o])}</p>`).join('')}</div>
   ${others.length?`<details class="more"><summary>Why the other options are wrong</summary><div class="why">${others.sort((x,y)=>letter(x).localeCompare(letter(y))).map(o=>`<p><b>${letter(o)}:</b> ${esc(q.whyWrong[o])}</p>`).join('')}</div></details>`:''}
+  <div class="rep" style="margin-top:12px">${S.reported.has(q.id)?'<p class="note">Reported. Thanks, it will be rechecked.</p>':S.reportOpen===q.id?`<label class="small" for="rep-text">What looks wrong? (optional)</label><textarea id="rep-text" rows="3" style="width:100%;font:inherit;font-size:16px;margin-top:6px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink)" placeholder="e.g. I think B is also correct because…"></textarea><div class="row" style="margin-top:8px"><button class="btn primary" data-send="${esc(q.id)}" style="min-height:40px;padding:8px 16px">Send report</button><button class="linkbtn" data-cancelrep="1">Cancel</button></div>`:`<button class="linkbtn" data-report="${esc(q.id)}" style="padding-left:0">Report this question</button>`}</div>
  </article>`;
 }
 
@@ -392,7 +409,8 @@ setInterval(()=>{const el=document.getElementById('clock');const run=S.docs[S.ru
   if(!res.ok)throw new Error('questions.json '+res.status);
   S.qs=await res.json();S.qs.forEach(q=>S.by[q.id]=q);S.store=store;
   let rows=[];try{rows=await store.all()}catch(e){S.err='Saved runs could not be loaded yet. New answers will still be saved.'}
-  rows.forEach(r=>S.docs[r.id]=r.data);
+  rows.forEach(r=>{if(r.data.kind!=='report')S.docs[r.id]=r.data});
+  try{(await store.reports()).forEach(r=>S.reported.add(r.qid))}catch(e){}
   render();
  }catch(e){app.innerHTML=`<div class="center"><div><h2>The question bank did not load</h2><p class="muted" style="margin-top:8px">${esc(e.message)}. Reload the page to try again.</p></div></div>`}
 })();
