@@ -19,19 +19,19 @@
   },
   {
     "id": "s1b-02", "scenario": "S1", "domain": "D1", "task": "1.2", "type": "single", "select": 1,
-    "stem": "The coordinator spawns a disputes subagent with the prompt 'Investigate the customer's billing dispute.' The subagent keeps asking for the customer ID and order number that the customer already gave the coordinator earlier in the conversation. What is the most effective fix?",
+    "stem": "The coordinator spawns a standard (non-forked) disputes subagent with the prompt 'Investigate the customer's billing dispute.' The subagent keeps asking for the customer ID and order number that the customer already gave the coordinator earlier in the conversation. What is the most effective fix?",
     "options": [
-      "Turn on a setting so the subagent automatically reads the coordinator's conversation history before it starts working on the dispute.",
+      "Tell the subagent in its system prompt to reuse any customer details it already knows from earlier in the conversation.",
       "Raise the subagent's turn limit so it has room to recover the missing details through extra tool calls and follow-up questions.",
-      "Store customer details in a shared memory file that every subagent invocation loads automatically when it starts up.",
+      "Add the customer's ID and order number to the project CLAUDE.md so that the subagent can read them when it starts up.",
       "Put the customer ID, order number, and dispute details directly in the subagent's prompt when the coordinator spawns it."
     ],
     "correct": [3],
-    "explanation": "Subagents work in isolated context. They do not see the coordinator's history. The coordinator must hand over every fact the subagent needs inside the prompt.",
+    "explanation": "A standard subagent starts with its own context and does not receive the coordinator's conversation. The coordinator must hand over every fact the subagent needs inside the prompt. (A forked subagent can copy the parent conversation, but that is not the setup here.)",
     "whyWrong": {
-      "0": "No such automatic inheritance exists. Subagents start with only what is in their prompt.",
+      "0": "A standard subagent starts fresh, and the coordinator's conversation is not in its context. An instruction to reuse what it knows gives it nothing to draw on.",
       "1": "More turns do not give the subagent facts it never received. It would just keep asking or guessing.",
-      "2": "Subagents do not share memory between invocations, so this adds infrastructure for a problem a prompt solves."
+      "2": "CLAUDE.md is a static file shared by every case. Facts for one customer put there would be wrong for the next case."
     },
     "source": "original"
   },
@@ -192,7 +192,7 @@
     "correct": [1],
     "explanation": "This is an open-ended task. The agent should first map the structure, find where the impact is, and then plan. The plan can change as new dependencies show up.",
     "whyWrong": {
-      "0": "A fixed list of categories assumes you already know the causes. Here they are unknown.",
+      "0": "A fixed pipeline assumes you already know the causes and categories. Here they are unknown.",
       "2": "Reading everything in order floods the context and has no prioritization.",
       "3": "Policies do not show why escalations happen. The data is the evidence."
     },
@@ -353,7 +353,7 @@
       "Limit the agent to two exploratory calls per conversation using the loop's iteration cap, to force faster answers."
     ],
     "correct": [1],
-    "explanation": "MCP resources are meant to show a catalog of available content. With the catalog visible, the agent does not have to explore to learn what exists.",
+    "explanation": "MCP resources are meant to show a catalog of available content. With the catalog available, the agent does not have to explore to learn what exists. In Claude Code, resources are listed and read on demand, for example by @-mentions or a list and read tool, rather than loaded into context up front.",
     "whyWrong": {
       "0": "A new tool adds another call after every message, which is what you want to avoid.",
       "2": "Pasting everything fills the context with articles that most conversations never need.",
@@ -510,35 +510,35 @@
   },
   {
     "id": "s1b-29", "scenario": "S1", "domain": "D5", "task": "5.4", "type": "single", "select": 1,
-    "stem": "A coordinator runs a long nightly investigation of 300 disputed charges using several subagents. When the process crashes at charge 210, everything restarts from charge 1. What is the best recovery design?",
+    "stem": "A coordinator runs a nightly investigation of 300 disputed charges using several subagents, and payment data changes overnight as charges settle. When the process crashes at charge 210, everything restarts from charge 1. The team wants to resume at charge 211 with the findings already gathered, while still being able to re-check anything that may have changed. What is the best recovery design?",
     "options": [
       "Each agent exports its state to a known location, and on resume the coordinator loads a manifest and injects it into prompts.",
-      "Keep all progress only in the coordinator's conversation history so that it can pick up where it stopped after a crash.",
-      "Run the charges in batches of ten, and discard and redo any batch that was interrupted by a crash from the beginning.",
-      "Resume the last session from its stored transcript and trust the earlier tool results as still being current."
+      "Resume the coordinator's previous session and carry on from charge 211, assuming every earlier tool result is still current.",
+      "Keep findings only in each subagent's working memory and restart the whole run from charge 1 with more parallel subagents.",
+      "Rerun only charges 211 to 300 and write the final report without the first 210 charges, noting that they were skipped."
     ],
     "correct": [0],
-    "explanation": "Saved state in a known place survives a crash. A manifest tells the coordinator what is done and what remains, so it can restart from charge 210.",
+    "explanation": "Saved state in a known place lets the run restart where it stopped. A manifest tells the coordinator what is done and what remains, so it can re-check anything likely to have changed.",
     "whyWrong": {
-      "1": "A crash loses the conversation, so progress held only there is gone.",
-      "2": "This still redoes up to nine charges and does not keep partial findings.",
-      "3": "Tool results from before the crash may be stale. A fresh start with a summary is safer."
+      "1": "A resumed session carries the old tool results, and payment data changes overnight, so they may be stale. Saved findings let the coordinator choose what to re-check.",
+      "2": "This repeats work already done and still keeps no findings outside the agents, so the next crash costs the same again.",
+      "3": "This throws away the findings for 210 charges and leaves the report incomplete."
     },
     "source": "original"
   },
   {
     "id": "s1b-30", "scenario": "S1", "domain": "D5", "task": "5.6", "type": "single", "select": 1,
-    "stem": "The orders subagent returns 'in transit' from the warehouse feed, dated March 4. The tracking subagent returns 'delivered' from the carrier, dated March 6. The synthesis step reports 'conflicting delivery information,' and the agent tells the customer it cannot verify the status. What is the best improvement?",
+    "stem": "The orders subagent returns the status 'in transit' from the warehouse feed, and the tracking subagent returns 'delivered' from the carrier. Neither output says when its status was collected. The synthesis step reports 'conflicting delivery information,' and the agent tells the customer it cannot verify the status. What is the best improvement?",
     "options": [
-      "Have the coordinator treat the carrier value as authoritative and drop the warehouse value from the final answer.",
+      "Have the coordinator always treat the carrier value as authoritative and drop the warehouse value without noting that it was dropped.",
       "Re-run both subagents until they return identical statuses, then pass the matching result to the synthesis step.",
-      "Require each subagent to include the collection date with every status, so differences over time are read correctly.",
+      "Require each subagent to include the date each status was collected, so differences over time are read correctly.",
       "Tell the synthesis step to report the first value it receives and ignore later ones to avoid conflicting statements."
     ],
     "correct": [2],
-    "explanation": "These two values may both be true, just at different times. Dates in the structured output show that the status changed rather than conflicted.",
+    "explanation": "Without dates, a status that changed over time looks like a contradiction. With collection dates in the structured output, the synthesis step can tell which reading is older and report the change.",
     "whyWrong": {
-      "0": "Dropping one source loses information and would be wrong if sources really did conflict.",
+      "0": "This picks a value by habit and hides the other source. The answer should show both readings and their dates.",
       "1": "Reruns cannot make an older reading match a newer one.",
       "3": "Picking by arrival order is arbitrary and may keep the outdated value."
     },
