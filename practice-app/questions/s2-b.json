@@ -29,7 +29,7 @@
     "task": "3.2",
     "type": "single",
     "select": 1,
-    "stem": "The team shares a project skill, /gen-docs, stored in .claude/skills/. One developer wants her own version that writes docs in a different tone and adds extra sections. She does not want her changes to affect teammates who pull the repository. What is the best approach?",
+    "stem": "The team shares a project skill, /gen-docs, stored in .claude/skills/. One developer wants her own version that writes docs in a different tone and adds extra sections. She wants it available in every project she works on, and she does not want it to affect teammates who pull this repository. What is the best approach?",
     "options": [
       "Edit the shared SKILL.md in the repository and tell teammates to ignore the extra sections",
       "Create a branch with the edited skill and keep it unmerged so that the shared version stays unchanged",
@@ -37,10 +37,10 @@
       "Put her tone preferences in the project-level CLAUDE.md so that they apply whenever the skill runs"
     ],
     "correct": [2],
-    "explanation": "Personal skills in ~/.claude/skills/ are not shared through version control. Using a different name avoids clashing with the shared skill. Teammates are unaffected.",
+    "explanation": "Personal skills in ~/.claude/skills/ are not shared through version control, and they are available across her projects. Using a different name avoids clashing with the shared skill. Teammates are unaffected.",
     "whyWrong": {
       "0": "Editing the shared file changes it for everyone who pulls. That is exactly what she wants to avoid.",
-      "1": "An unmerged branch is a heavy workaround. It also forces her to keep rebasing it, and the personal skill still has no proper home.",
+      "1": "A branch lives only inside this one repository, so the variant would not be available in her other projects. It would also exist only on that branch.",
       "3": "Project-level CLAUDE.md is shared with the whole team. Her preferences would apply to every developer."
     },
     "source": "original"
@@ -52,19 +52,19 @@
     "task": "3.2",
     "type": "single",
     "select": 1,
-    "stem": "You are writing a /scaffold-tests skill that should only create new test files. During a trial run, the skill also edited production source files and ran shell commands that deleted a fixtures folder. You need a guarantee that the skill cannot take these actions while it runs. What is the most direct fix?",
+    "stem": "You are writing a /scaffold-tests skill that should only create new test files. In a trial run, the skill also edited production source files and ran shell commands that deleted a fixtures folder. You want the skill itself to declare which tools it is meant to use. What is the most direct change?",
     "options": [
-      "Configure allowed-tools in the skill's frontmatter to limit it to file-writing operations",
+      "Configure allowed-tools in the skill's frontmatter to list the file-writing tools it should use",
       "Add a sentence to the skill body saying never to modify production files or to delete anything",
       "Move the skill to ~/.claude/skills/ so that only its author can trigger it by accident",
       "Add the same warning to the root CLAUDE.md so that it is always loaded alongside the skill"
     ],
     "correct": [0],
-    "explanation": "The allowed-tools frontmatter restricts which tools a skill can use while it runs. That limits the destructive actions by configuration, not by hoping Claude follows instructions.",
+    "explanation": "The allowed-tools frontmatter is where a skill declares which tools it is meant to use while it runs. That keeps the tool scope in the skill's own configuration. In current Claude Code, allowed-tools pre-approves the listed tools rather than blocking others.",
     "whyWrong": {
-      "1": "A written instruction is guidance. It can still be ignored, so it is not a guarantee.",
-      "2": "Moving the skill only changes who can run it. It does not limit what the skill can do.",
-      "3": "This is the same prompt-only approach as the skill-body sentence, only placed in a different file. It gives no guarantee."
+      "1": "A sentence in the body is a written instruction. It does not declare the skill's tools in the frontmatter, where tool access is configured.",
+      "2": "Moving the skill only changes who can run it. It does not declare which tools the skill uses.",
+      "3": "This is the same prompt-only approach as the skill-body sentence, only placed in a different file. It also loads in every session."
     },
     "source": "original"
   },
@@ -121,20 +121,20 @@
     "task": "3.2",
     "type": "multi",
     "select": 2,
-    "stem": "You are building a /brainstorm-refactors skill. It explores several alternative designs for a module. The alternatives are speculative, and you do not want them cluttering the main conversation. The skill should also not be able to change any files while it explores. Which two configuration choices in the skill's SKILL.md best meet these needs? (Select two.)",
+    "stem": "You are building a /brainstorm-refactors skill. It explores several alternative designs for a module. The alternatives are speculative, and you do not want them cluttering the main conversation. The skill should also declare in its own SKILL.md that it is meant to use only read-only tools while it explores. Which two configuration choices in SKILL.md best meet these needs? (Select two.)",
     "options": [
       "Set context: fork so that the skill runs in an isolated sub-agent context",
       "Add an argument-hint so that developers must supply a module name before the skill runs",
-      "Set allowed-tools to read-only operations so that the skill cannot write or delete files",
+      "Set allowed-tools to the read-only tools the skill is meant to use while it explores",
       "Move the skill into the root CLAUDE.md so that its rules are always present in the session",
       "Move the skill into ~/.claude/commands/ so that the exploration happens in a personal command"
     ],
     "correct": [0, 2],
-    "explanation": "context: fork isolates the exploratory output from the main session. Restricting allowed-tools to read-only operations stops the skill from changing files. Together they meet both needs.",
+    "explanation": "context: fork isolates the exploratory output from the main session. The allowed-tools frontmatter is where the skill declares which tools it is meant to use, here the read-only ones. In current Claude Code, allowed-tools pre-approves the listed tools rather than blocking others.",
     "whyWrong": {
-      "1": "An argument-hint helps developers supply inputs. It does not isolate output or restrict actions.",
+      "1": "An argument-hint helps developers supply inputs. It does not isolate output or declare which tools the skill uses.",
       "3": "CLAUDE.md is always-loaded context. It would add the brainstorming rules to every session and would isolate nothing.",
-      "4": "A personal command is not shared with teammates and does not isolate the exploration or limit tools."
+      "4": "A personal command is not shared with teammates. It does not isolate the exploration or declare the skill's tools."
     },
     "source": "original"
   },
