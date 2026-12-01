@@ -473,14 +473,14 @@
     "options": [
       "Move the skill's content into CLAUDE.md so that it is loaded once at the start of every session.",
       "Set context: fork in the skill's frontmatter so it runs in an isolated sub-agent context.",
-      "Restrict the skill to the Read tool using allowed-tools in its frontmatter to limit its work.",
+      "Pre-approve only the Read tool through allowed-tools in its frontmatter so the skill runs with fewer prompts.",
       "Tell the skill to keep its printed output under 50 lines so the conversation stays short."
     ],
     "correct": [1],
     "explanation": "context: fork runs the skill in its own isolated context. The verbose output stays out of the main conversation, and only the result comes back.",
     "whyWrong": {
       "0": "CLAUDE.md is always loaded. This would add the content to every session instead of isolating it.",
-      "2": "allowed-tools limits which tools the skill can use. It does not move its output out of the main session.",
+      "2": "allowed-tools pre-approves the tools it lists. It does not change where the skill's output lands, so the main conversation still fills up.",
       "3": "A short output cuts the analysis the team wants. The reading still fills the context."
     },
     "source": "original"
@@ -492,19 +492,19 @@
     "task": "3.2",
     "type": "single",
     "select": 1,
-    "stem": "Your /generate-fixtures skill should only create new files. A teammate worries a bad run could use Bash to delete data. Which configuration most directly limits that risk?",
+    "stem": "Your /generate-fixtures skill should only create new files. A teammate wants the skill's own configuration to declare which tools it is meant to use, instead of relying on a prose request. Which setting does that?",
     "options": [
       "Write 'never delete files' at the top of SKILL.md and tell the agent to follow it.",
-      "Set context: fork so any deletion happens only inside a throwaway context.",
+      "Set context: fork so that the skill's work happens inside a separate throwaway context.",
       "Add an argument-hint that tells developers not to pass any deletion paths to the skill.",
       "Set allowed-tools in the frontmatter to the file-writing tools only."
     ],
     "correct": [3],
-    "explanation": "allowed-tools restricts which tools the skill may use. If Bash is not allowed, the skill cannot delete files that way.",
+    "explanation": "allowed-tools is the skill setting that declares which tools the skill is meant to use, so the intent is written in configuration and not in prose. In current Claude Code, allowed-tools pre-approves the listed tools rather than blocking others.",
     "whyWrong": {
-      "0": "A written rule can be ignored. It is not a restriction on tools.",
-      "1": "Forking isolates conversation context, not file changes. A deletion would still be real.",
-      "2": "argument-hint only prompts for parameters. It does not limit what the skill can do."
+      "0": "A written rule is a prose request. It does not declare tools in the skill's configuration.",
+      "1": "Forking isolates conversation context. It does not declare which tools the skill uses.",
+      "2": "argument-hint only prompts for parameters. It does not declare which tools the skill uses."
     },
     "source": "original"
   },
