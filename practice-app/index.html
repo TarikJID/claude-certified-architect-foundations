@@ -167,7 +167,7 @@ function save(id,data){
 function remove(id){delete S.docs[id];chains[id]=(chains[id]||Promise.resolve()).then(()=>S.store.del(id)).catch(()=>{})}
 let saveTimer=null;
 function saveRunSoon(run){clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveRun(run),500)}
-function saveRun(run){clearTimeout(saveTimer);tick(run);run.updatedAt=Date.now();return save(run.id,run)}
+function saveRun(run){clearTimeout(saveTimer);tick(run);run.updatedAt=Date.now();return save(run.id||S.runId,run)}
 function tick(run){if(S.t0&&run.status==='in_progress'){const now=Date.now();run.elapsedMs=(run.elapsedMs||0)+(now-S.t0);S.t0=now}}
 
 const exams=()=>Object.entries(S.docs).filter(([k,d])=>d.kind==='exam').map(([id,d])=>({id,...d}));
@@ -198,7 +198,7 @@ function generate(){
 }
 function startRun(examId){
  const id=uid('run');
- const run={kind:'run',examId,startedAt:Date.now(),updatedAt:Date.now(),status:'in_progress',answers:{},flags:[],idx:0,elapsedMs:0};
+ const run={kind:'run',id,examId,startedAt:Date.now(),updatedAt:Date.now(),status:'in_progress',answers:{},flags:[],idx:0,elapsedMs:0};
  save(id,run);
  openRun(id);
 }

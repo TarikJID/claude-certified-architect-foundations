@@ -77,10 +77,10 @@
     "select": 1,
     "stem": "Your support agent's loop currently exits as soon as the assistant message contains any text. In about 8% of conversations Claude writes a short line such as \"Let me check that order for you\" together with a tool request, and the loop ends before lookup_order ever runs. The customer gets a half-finished reply. What is the correct way to control loop termination?",
     "options": [
-      "Keep a list of closing phrases such as \"anything else I can help with\" and exit only when the text matches one of them.",
-      "Continue while stop_reason is \"tool_use\", execute the requested tools and return results, and exit when stop_reason is \"end_turn\".",
+      "Keep a list of closing phrases such as \"anything else I can help with\" and exit the loop only when the text matches one.",
+      "Continue while stop_reason is \"tool_use\", run the tools and return results, and exit when it is \"end_turn\".",
       "Exit after a fixed number of iterations and treat the last assistant message as the final answer for the customer.",
-      "Instruct Claude to end every final message with the marker DONE and exit the loop when that marker appears in the text."
+      "Ask Claude to end every final message with the marker DONE and exit the loop when that marker appears in the text."
     ],
     "correct": [1],
     "explanation": "The API tells you directly whether the model wants a tool run. stop_reason \"tool_use\" means run the tool and loop again. \"end_turn\" means the model is finished. Text content is not a reliable signal.",
@@ -100,10 +100,10 @@
     "select": 1,
     "stem": "While testing your agent loop, you notice Claude calls lookup_order for order #8841, your code executes it, and on the next iteration Claude calls lookup_order for the same order again, as if it never saw the result. Your code sends the original customer message plus the system prompt on each iteration. What should you change?",
     "options": [
-      "Add a system prompt line telling Claude never to repeat a tool call it has already made in the conversation.",
-      "Hard-code the sequence get_customer, lookup_order, process_refund in the loop so the order of calls never depends on the model.",
-      "Append Claude's tool_use message and a matching tool_result message to the conversation history before the next request.",
-      "Lower the temperature to 0 so the model behaves more consistently between loop iterations."
+      "Add a system prompt line telling Claude never to repeat a tool call it has already made earlier in the conversation.",
+      "Hard-code the sequence get_customer, lookup_order, process_refund in the loop so call order never depends on the model.",
+      "Append Claude's tool_use message and a matching tool_result message to the history before the next request.",
+      "Lower the temperature to 0 so the model behaves more consistently and stops re-issuing the same call each iteration."
     ],
     "correct": [2],
     "explanation": "The model only knows what is in the messages you send. If tool results are never added to the history, it cannot reason about them. Add the tool request and its result each time round the loop.",
@@ -123,10 +123,10 @@
     "select": 1,
     "stem": "To control cost, a teammate set the agent loop to stop after 5 iterations and return whatever Claude has written so far. Multi-issue tickets (a return plus a billing dispute) often need 7 to 9 tool calls, and 15% of them now end mid-resolution with no answer to the customer. What is the best redesign?",
     "options": [
-      "Raise the cap to 50 and keep it as the main way the loop ends, since most tickets finish well before then.",
-      "Stop the loop once the assistant message contains text that summarizes a resolution for the customer.",
-      "Ask Claude to set a RESOLVED flag in its reply and stop the loop when the flag is present.",
-      "End the loop on stop_reason \"end_turn\", and keep a high iteration cap only as a safety backstop that hands the case to a human."
+      "Raise the cap from 5 to 50 and keep it as the main way the loop ends, since most tickets finish well before then.",
+      "Stop the loop once the assistant message contains text that summarizes a resolution for the customer to read.",
+      "Ask Claude to set a RESOLVED flag in its reply and stop the loop whenever that flag appears in the message.",
+      "End on stop_reason \"end_turn\", and keep a high iteration cap only as a backstop that hands the case to a human."
     ],
     "correct": [3],
     "explanation": "The model's own stop signal should end the loop. A cap is still useful, but only as a protection against runaway loops, and hitting it should lead to a safe outcome such as escalation.",
@@ -146,10 +146,10 @@
     "select": 1,
     "stem": "You are building a coordinator for the support agent that should delegate billing questions to a billing-investigator subagent and shipping questions to a shipping-investigator subagent. Both are defined with AgentDefinition entries, but in testing the coordinator always tries to answer everything itself and never spawns either one. What is the most likely fix?",
     "options": [
-      "Include \"Task\" in the coordinator's allowedTools so it is able to spawn subagents.",
+      "Include \"Task\" in the coordinator's allowedTools so it is able to spawn the subagents.",
       "Rewrite the coordinator prompt in capital letters, stating that it MUST delegate every request to a subagent.",
       "Copy the subagents' tools into the coordinator's allowedTools so it can do their work directly when needed.",
-      "Replace the coordinator with a fixed pipeline that always runs both subagents on every request."
+      "Replace the coordinator with a fixed pipeline that always runs both subagents on every request it receives."
     ],
     "correct": [0],
     "explanation": "Subagents are spawned through the Task tool. If the coordinator's allowedTools does not include \"Task\", it cannot invoke them no matter what the prompt says.",
@@ -193,10 +193,10 @@
     "select": 1,
     "stem": "Your coordinator gives the billing-investigator subagent a 12-step procedure to follow. It works for duplicate-charge disputes but fails on subscription proration disputes, where the subagent forces the steps onto a case they do not fit. Which change best improves adaptability?",
     "options": [
-      "Add another 12 steps that cover proration disputes so the procedure handles both case types.",
-      "Rewrite the prompt to state the investigation goal and the quality criteria for a good answer, and let the subagent choose its approach.",
-      "Give the subagent additional billing tools so it can work around the steps that do not fit.",
-      "Replace the subagent with a fixed chain of prompts, one chain per dispute type, selected by the coordinator."
+      "Add another 12 steps covering proration disputes so a single procedure handles both case types reliably.",
+      "Rewrite the prompt to state the investigation goal and quality criteria, and let the subagent choose its approach.",
+      "Give the subagent additional billing tools so it can work around the steps that do not fit the case.",
+      "Replace the subagent with fixed prompt chains, one per dispute type, selected by the coordinator each time."
     ],
     "correct": [1],
     "explanation": "Prompts that state goals and quality criteria let the subagent adapt to cases nobody planned for. Step-by-step procedures only work on the cases they were written for.",
@@ -217,9 +217,9 @@
     "stem": "get_customer returns last_login as a Unix timestamp, lookup_order returns dates in ISO 8601 and an order status as a number (3 means delivered), and the agent sometimes misreads the numeric status or compares dates wrongly. All three backends belong to other teams. What is the best fix?",
     "options": [
       "Add a table to the system prompt that maps each numeric status code to its meaning and explains each date format.",
-      "Ask each backend team to standardize on one format across all services before the agent goes further.",
-      "Register a PostToolUse hook that converts timestamps to ISO 8601 and numeric codes to readable labels before the model sees the result.",
-      "Add few-shot examples that show the agent converting each format correctly in its own reasoning."
+      "Ask each backend team to standardize on one format across all of their services before the agent goes further.",
+      "Register a PostToolUse hook that converts timestamps to ISO 8601 and numeric codes to labels before the model sees them.",
+      "Add few-shot examples that show the agent converting each format correctly in its own reasoning before it answers."
     ],
     "correct": [2],
     "explanation": "A PostToolUse hook sees every tool result before the model does. It can normalize formats the same way every time, so the model always receives clean, consistent data.",
@@ -240,9 +240,9 @@
     "stem": "Policy says refunds above $500 need human approval. Your system prompt states this clearly with examples, yet an audit finds that 4% of refunds above $500 were processed by the agent anyway. What should you do?",
     "options": [
       "Add more examples of over-limit refund requests to the prompt, each showing the agent declining and escalating.",
-      "Run a nightly job that finds refunds above $500 and reverses them for a human to review.",
-      "Update the process_refund tool description to say that amounts over $500 are not permitted.",
-      "Add a hook that intercepts outgoing process_refund calls, blocks any above $500, and redirects the case to escalate_to_human."
+      "Run a nightly job that finds refunds above $500 that were already processed and reverses them for human review.",
+      "Update the process_refund tool description to say that amounts over $500 are not permitted under any condition.",
+      "Add a hook that intercepts outgoing process_refund calls, blocks any above $500, and redirects to escalate_to_human."
     ],
     "correct": [3],
     "explanation": "A hook runs in code on every call, so the rule holds every time. Prompts and descriptions guide the model but have a non-zero failure rate, which is not acceptable for money.",
@@ -286,9 +286,9 @@
     "select": 1,
     "stem": "A customer returns the day after opening a billing dispute. Yesterday's saved session holds tool results showing the order as shipped and the invoice as unpaid. Overnight the order was delivered and another agent issued a partial refund. How should you start today's session?",
     "options": [
-      "Start a new session seeded with a structured summary of the confirmed case facts, then re-query current order and invoice state.",
-      "Resume yesterday's session with --resume and continue, since all of the earlier work is already in context.",
-      "Resume yesterday's session and ask the customer to confirm whether the earlier order and invoice details are still correct.",
+      "Start a new session seeded with a structured summary of confirmed case facts, then re-query current order and invoice state.",
+      "Resume yesterday's session with --resume and continue, since the earlier work is already in context and still useful.",
+      "Resume yesterday's session and ask the customer to confirm whether the earlier order and invoice details still hold.",
       "Fork yesterday's session with fork_session so the original is preserved, then continue working inside the fork."
     ],
     "correct": [0],
@@ -309,10 +309,10 @@
     "select": 1,
     "stem": "An analyst is working through a complex multi-invoice dispute in a named investigation session. Since the last working day, a pricing rule was corrected and the records for two of the twelve invoices changed. The rest of the earlier analysis is still valid. What is the most efficient way to continue?",
     "options": [
-      "Start a new session and have the agent re-read all twelve invoices from scratch.",
+      "Start a new session and have the agent re-read all twelve invoices from scratch before continuing the analysis.",
       "Resume with --resume <session-name> and tell the agent which two invoices changed so it re-analyzes just those.",
-      "Resume with --resume <session-name> without comment and rely on the agent to notice the changes itself.",
-      "Use fork_session to branch the investigation, then continue in the fork without mentioning the changes."
+      "Resume with --resume <session-name> without comment and rely on the agent to notice the changed records itself.",
+      "Use fork_session to branch the investigation, then continue in the fork without mentioning which records changed."
     ],
     "correct": [1],
     "explanation": "Here most of the prior context is still good, so resuming saves work. The agent cannot know files or records changed, so you must tell it exactly what changed for a targeted re-check.",
@@ -332,10 +332,10 @@
     "select": 1,
     "stem": "Your system prompt includes the line \"When a customer mentions their account, always verify with get_customer first.\" Since adding it, the agent calls get_customer for messages like \"my account was charged twice for order #5521\" when lookup_order is what it needs. Both tool descriptions are well written. What is the most effective fix?",
     "options": [
-      "Add 5 to 8 few-shot examples that show billing messages being routed to lookup_order.",
-      "Remove the description from get_customer so the agent relies only on the system prompt.",
-      "Reword the system prompt so it describes when verification is needed without keyword triggers, and check it for other keyword-based tool cues.",
-      "Add a routing layer that matches order numbers in the message and pre-selects lookup_order."
+      "Add 5 to 8 few-shot examples that show billing messages being routed to lookup_order instead of get_customer.",
+      "Remove the description from get_customer so the agent relies only on the system prompt when choosing tools.",
+      "Reword the system prompt to say when verification is needed without keyword triggers, and check for similar cues.",
+      "Add a routing layer that matches order numbers in the message and pre-selects lookup_order before the agent runs."
     ],
     "correct": [2],
     "explanation": "Keyword-style instructions in a system prompt can create tool associations that override good tool descriptions. The word \"account\" now pulls the agent toward get_customer. Fix the wording at the source.",
@@ -355,10 +355,10 @@
     "select": 1,
     "stem": "Your MCP server exposes a single tool, manage_account(action, payload), described as \"Handles account tasks.\" The agent passes the wrong payload shape in 18% of calls, for example sending a plan name when changing an address. What is the best design change?",
     "options": [
-      "Paste an example payload for every action into the system prompt.",
+      "Paste an example payload for every action into the system prompt so the agent can copy the right shape each time.",
       "Wrap the tool in a validation layer that rejects bad payloads and asks the agent to retry up to three times.",
-      "Add a classifier that detects the action and builds the payload before the agent calls the tool.",
-      "Split it into purpose-specific tools such as update_shipping_address and change_plan, each with a clear description and defined inputs and outputs."
+      "Add a classifier that detects the action and builds the payload before the agent calls the tool on its behalf.",
+      "Split it into purpose-specific tools like update_shipping_address and change_plan, each with a clear contract."
     ],
     "correct": [3],
     "explanation": "A generic tool with a vague description gives the model little to go on. Separate tools with clear contracts make each call obvious and the inputs easy to get right.",
@@ -378,10 +378,10 @@
     "select": 1,
     "stem": "You add an issue_store_credit tool next to process_refund. Both are described as \"Gives money back to a customer.\" The agent picks between them almost at random, even though policy says refunds go to the original payment method for recent orders and credit is for older orders. What should you do first?",
     "options": [
-      "Rewrite both descriptions to state their inputs, outputs, the order-age boundary and when to use one rather than the other.",
-      "Add a system prompt line telling the agent to always use process_refund unless the customer asks for credit.",
-      "Remove issue_store_credit and have staff issue credits manually.",
-      "Force tool_choice to process_refund on every turn so the agent never has to decide."
+      "Rewrite both descriptions to state inputs, outputs, the order-age boundary and when to use one instead of the other.",
+      "Add a system prompt line telling the agent to always use process_refund unless the customer asks for store credit.",
+      "Remove issue_store_credit and have staff issue credits manually so the agent only has one money tool to choose.",
+      "Force tool_choice to process_refund on every turn so the agent never has to decide between the two tools itself."
     ],
     "correct": [0],
     "explanation": "The tools overlap because their descriptions say the same thing. Clear descriptions with the boundary between them let the model choose correctly. This is the cheapest fix.",
@@ -401,10 +401,10 @@
     "select": 1,
     "stem": "As the project grew, the support agent was given 18 tools: the four core tools plus knowledge-base search, shipping tracking, marketing preferences, and several admin tools. Tool selection errors have risen noticeably. What is the best way to improve reliability?",
     "options": [
-      "Rewrite all 18 tool descriptions to be much longer so each one is clearer.",
-      "Give the support agent only the 4 or 5 tools its role needs, and move the others to the agents or workflows that need them.",
-      "Add a classifier that guesses the topic and then lets the agent see all 18 tools anyway.",
-      "Sort the tool list alphabetically so the most common tools appear first."
+      "Rewrite all 18 tool descriptions to be much longer so that each one is clearer to the model when it chooses.",
+      "Give the support agent only the 4 or 5 tools its role needs, and move the others to the agents that need them.",
+      "Add a classifier that guesses the topic and then lets the agent see all 18 tools anyway when it responds.",
+      "Sort the tool list alphabetically so the tools that are used most often appear first in the agent's list."
     ],
     "correct": [1],
     "explanation": "Too many tools makes each choice harder and increases mistakes. Giving an agent only the tools for its role keeps decisions simple and avoids misuse of tools outside its job.",
@@ -424,10 +424,10 @@
     "select": 1,
     "stem": "An intake step must record every incoming message through exactly one of three tools: record_return_request, record_billing_dispute or record_account_issue. The message type is not known in advance. With default settings, about 6% of the time Claude replies with conversational text and no tool is called. How should you configure the call?",
     "options": [
-      "Keep tool_choice as \"auto\" and add a prompt line saying that a tool must always be called.",
-      "Force record_return_request with tool_choice, since returns are the most common message type.",
-      "Set tool_choice to \"any\" so the model must call one of the tools but can choose which.",
-      "Parse the text replies with a regular expression and decide on the tool in application code."
+      "Keep tool_choice as \"auto\" and add a prompt line saying that a tool must always be called on every message.",
+      "Force record_return_request with tool_choice, since returns are the most common type of incoming message.",
+      "Set tool_choice to \"any\" so the model must call one of the tools but can choose which one fits.",
+      "Parse the text replies with a regular expression and decide which tool to call in application code instead."
     ],
     "correct": [2],
     "explanation": "tool_choice \"any\" guarantees a tool call while letting the model pick the right one. That fits when the type is unknown but a tool call is required.",
@@ -471,10 +471,10 @@
     "select": 1,
     "stem": "You use Claude Code to maintain the support agent's codebase. You must find every place that calls process_refund. Some code reaches it through a wrapper module, payments/client.ts, which re-exports it under other names such as issueRefund. Which approach finds all callers most reliably?",
     "options": [
-      "Use Glob with **/*refund* and read the files that match.",
-      "Read every file in src/ up front so you have the whole codebase in context.",
-      "Use Grep for the string process_refund and treat the results as the full list of callers.",
-      "List the names exported by the wrapper module, then use Grep to search the codebase for each exported name."
+      "Use Glob with **/*refund* and read the files that match to build the list of places that call the function.",
+      "Read every file in src/ up front so that you have the whole codebase in context before you start searching.",
+      "Use Grep for the string process_refund and treat the results as the complete list of callers across the repo.",
+      "List the names exported by the wrapper module, then Grep the codebase for each exported name in turn."
     ],
     "correct": [3],
     "explanation": "Grep searches file contents, and callers may use a different name from the original function. Find the wrapper's exported names first, then search for each one.",
@@ -495,9 +495,9 @@
     "stem": "While updating the escalation handler, you ask Claude Code to change one status value. Edit fails because the target text status: \"pending\" appears 14 times in escalation_handler.py, so no single match is unique. What is the most reliable way to complete the change?",
     "options": [
       "Use Read to load the full file, then Write the updated contents back with the change applied.",
-      "Run the same Edit again several times until one of the matches is accepted.",
-      "Use Glob to find a unique anchor string inside the file and edit around that.",
-      "Use Grep to count the matches, then repeat the Edit with the same text."
+      "Run the same Edit again several times until one of the matching occurrences is finally accepted.",
+      "Use Glob to find a unique anchor string inside the file and edit around that anchor instead.",
+      "Use Grep to count the matches, then repeat the same Edit with exactly the same target text."
     ],
     "correct": [0],
     "explanation": "Edit needs text that matches in exactly one place. When it cannot get that, load the whole file with Read and save the changed version with Write.",
@@ -517,10 +517,10 @@
     "select": 1,
     "stem": "A triage prompt flags refund requests as \"high risk\" for human review. It says: \"Flag a request only if you are highly confident it is risky.\" Reviewers dismiss most flags, and they have started ignoring all of them. What is the best change?",
     "options": [
-      "Tell the model to be more conservative and to flag only when it is very sure.",
-      "Replace the vague instruction with explicit criteria, such as the amount, no delivery confirmation, or a third refund in 30 days, and say what not to flag.",
-      "Raise the confidence threshold in the prompt from 'highly confident' to 'certain'.",
-      "Ask the model to output a 1-10 risk score and flag only the top 10%."
+      "Tell the model to be more conservative and to flag a request only when it is very sure it is risky.",
+      "Replace it with explicit criteria, such as a high amount or no delivery confirmation, and say what to skip.",
+      "Raise the confidence wording in the prompt from 'highly confident' to 'certain' before a request is flagged.",
+      "Ask the model for a 1-10 risk score on each request and flag only the top 10% of scores in each batch."
     ],
     "correct": [1],
     "explanation": "Specific, categorical criteria tell the model exactly what counts as risky. Broad words such as conservative or confident do not improve precision, because the model has no clear definition to apply.",
@@ -540,10 +540,10 @@
     "select": 1,
     "stem": "Your intake step extracts return requests through a tool with a JSON schema in which order_number is required. For about 9% of messages the customer gave no order number, and the model invents plausible-looking ones. What is the best fix?",
     "options": [
-      "Add a prompt line saying never to make up an order number.",
-      "Verify each order number against the order system and retry when it is not found.",
+      "Add a prompt line saying never to make up an order number when the customer has not provided one.",
+      "Check each order number against the order system and retry the extraction when it is not found there.",
       "Make order_number optional and nullable in the schema so the model can return null when it is missing.",
-      "Add a confidence field and discard extractions where confidence is under a threshold."
+      "Add a confidence field to the schema and discard extractions where the confidence is under a threshold."
     ],
     "correct": [2],
     "explanation": "A required field pushes the model to fill it even when the data is not there. Letting the field be null removes that pressure, so the model reports what is actually in the message.",
@@ -587,10 +587,10 @@
     "select": 1,
     "stem": "In long support sessions the conversation is periodically summarized to save space. After a summary, the agent sometimes says things like \"your refund is on its way\" without the amount, order number or the 14-day promise the customer was given earlier. What is the best fix?",
     "options": [
-      "Ask for longer summaries so more detail is kept.",
-      "Tell the customer to restate the key details whenever the conversation becomes long.",
-      "Keep the full raw transcript in a file and have the agent read it on every turn.",
-      "Extract amounts, dates, order numbers and customer-stated expectations into a case facts block that is included in every prompt, outside the summarized history."
+      "Ask for longer summaries so that more of the amounts, dates and promises are kept after each summarization.",
+      "Tell the customer to restate the key details whenever the conversation becomes long enough to be summarized.",
+      "Keep the full raw transcript in a file and have the agent read the whole file again on every single turn.",
+      "Keep amounts, dates, order numbers and promises in a case facts block sent with every prompt, outside the summary."
     ],
     "correct": [3],
     "explanation": "Summaries tend to blur exact numbers, dates and promises into vague wording. Keeping those facts in a separate block that is never summarized protects them.",
@@ -611,9 +611,9 @@
     "stem": "Each lookup_order call returns more than 40 fields, but only five (status, delivery date, items, total, return window) matter for returns. After about 15 lookups in a long session the agent's answers start to degrade. What is the most effective step?",
     "options": [
       "Trim each lookup_order result to the few relevant fields before it is added to the conversation history.",
-      "Summarize the entire conversation after every third turn.",
-      "Tell the model in the system prompt to ignore the fields that are not relevant.",
-      "Switch to a model with a larger context window and keep the results as they are."
+      "Summarize the entire conversation after every third turn so the older lookup results take up less space.",
+      "Tell the model in the system prompt to ignore the fields that are not relevant to the customer's question.",
+      "Switch to a model with a larger context window and keep the lookup results exactly as they are returned."
     ],
     "correct": [0],
     "explanation": "Tool results pile up in context and use many tokens for little value. Cutting them down to the relevant fields before they enter the history keeps context small and focused.",
@@ -633,10 +633,10 @@
     "select": 1,
     "stem": "For a customer with three open issues, your agent gathers detailed findings for each and passes them as one long input for a final reply. The final reply regularly leaves out the resolution for the second issue, the one in the middle. What is the best fix?",
     "options": [
-      "Increase the maximum output tokens for the final reply.",
-      "Put a short key-findings summary at the start of the input and organize the details under explicit section headers.",
-      "Shuffle the order of the issues randomly on each run.",
-      "Add a line telling the model to pay extra attention to the middle of the input."
+      "Increase the maximum output tokens for the final reply so that it has enough room to cover all three issues.",
+      "Put a short key-findings summary at the start of the input and organize the details under section headers.",
+      "Shuffle the order of the three issues randomly on each run so no single issue is always in the middle.",
+      "Add a line to the prompt telling the model to pay extra attention to the middle section of the input."
     ],
     "correct": [1],
     "explanation": "Models handle the start and end of a long input best and can miss things in the middle. A summary up front and clear headers make the middle content easy to find.",
@@ -656,10 +656,10 @@
     "select": 1,
     "stem": "An order-investigator subagent queries the order system. When the system times out, the subagent returns an empty result list, and the coordinator then tells the customer that no orders were found. How should the subagent report this?",
     "options": [
-      "Return an empty list as before, because that keeps the workflow moving.",
-      "Return the generic status \"Operation failed\" so the coordinator knows something went wrong.",
-      "Return structured error context: failure type (timeout), the query attempted, any partial results, and possible alternatives, kept separate from a genuine empty result.",
-      "Stop the entire workflow with an error so a human can look at it."
+      "Return an empty list as before, because that keeps the coordinator's workflow moving without interruption.",
+      "Return the generic status \"Operation failed\" so that the coordinator at least knows that something went wrong.",
+      "Return structured error context: failure type (timeout), the query attempted, partial results and alternatives.",
+      "Stop the entire workflow with an error so that a human can look at what happened before anything continues."
     ],
     "correct": [2],
     "explanation": "A timeout is an access failure. A search that finds nothing is a valid result. The coordinator needs to tell them apart, and the details let it decide whether to retry or try another route.",
@@ -679,10 +679,10 @@
     "select": 1,
     "stem": "A review shows 97% of the agent's resolutions are correct overall, and leadership wants to stop human review for resolutions the agent marks as high confidence. You suspect the average hides weak spots across case types. What is the best next step?",
     "options": [
-      "Approve the change, because 97% is above a typical quality bar.",
-      "Raise the agent's self-reported confidence threshold and review only cases below it.",
-      "Review all high-confidence resolutions for a month and then decide.",
-      "Sample high-confidence resolutions at random within each case type, and measure error rates per type before reducing review."
+      "Approve the change right away, because 97% accuracy is above a typical quality bar for this kind of work.",
+      "Raise the agent's self-reported confidence threshold and send only cases below the new threshold for review.",
+      "Keep reviewing every high-confidence resolution for a month and then decide whether to stop reviewing them.",
+      "Sample high-confidence resolutions at random within each case type and measure error rates per type first."
     ],
     "correct": [3],
     "explanation": "An overall number can hide a case type or field with poor accuracy. Random samples from each segment show where errors really are and also reveal new kinds of mistakes.",

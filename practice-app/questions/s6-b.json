@@ -3,10 +3,10 @@
     "id": "s6b-01", "scenario": "S6", "domain": "D4", "task": "4.2", "type": "single", "select": 1,
     "stem": "Your extraction pipeline reads shipping addresses from scanned order forms. Despite a detailed prose prompt, the output format varies between runs: sometimes the street is abbreviated and sometimes spelled out, and sometimes the address comes back as one string instead of separate fields. Downstream systems break on the variation. What is the most effective next step?",
     "options": [
-      "Rewrite the prompt with a longer list of formatting rules covering each abbreviation and field case you have seen.",
-      "Add 3 targeted few-shot examples that show the exact output format for different address layouts.",
-      "Set the sampling temperature to 0 so the same input always yields the same format.",
-      "Write a regular-expression post-processor that rewrites each variant into the canonical format."
+      "Rewrite the prompt with a longer, more detailed list of formatting rules for every abbreviation and field case seen so far.",
+      "Add 3 targeted few-shot examples showing the exact output format across different address layouts.",
+      "Set the sampling temperature to 0 so that the same input always yields the same output format on every run.",
+      "Write a regular-expression post-processor that rewrites each observed variant into the one canonical address format."
     ],
     "correct": [1],
     "explanation": "Few-shot examples are the most effective way to get a consistent output format when detailed instructions alone give inconsistent results. A few examples across layouts show the model the target shape. This fixes the cause instead of patching the symptom.",
@@ -21,10 +21,10 @@
     "id": "s6b-02", "scenario": "S6", "domain": "D4", "task": "4.4", "type": "single", "select": 1,
     "stem": "Your invoice extractor uses tool use with a strict JSON schema, so every response parses. Still, in 6% of invoices the extracted line items do not add up to the extracted total, because a quantity landed in the wrong field. The source documents are clear and complete. What should you implement?",
     "options": [
-      "A code-level check that sums the line items, and on mismatch a follow-up request with the original invoice, the failed extraction, and the specific discrepancy.",
-      "A line in the prompt telling the model to double-check that the totals add up before responding.",
-      "A stricter JSON schema with tighter types and patterns on every numeric field.",
-      "A higher max_tokens setting so the model has room to finish its arithmetic."
+      "Add a code check that sums the line items and, on mismatch, re-sends the invoice, the failed output, and the exact discrepancy.",
+      "Add a line to the prompt telling the model to carefully double-check that the line items add up to the total before it responds.",
+      "Switch to a stricter JSON schema with tighter types and regex patterns on every numeric field so wrong values are rejected.",
+      "Raise max_tokens so the model has enough room to finish its arithmetic before it emits the final structured output."
     ],
     "correct": [0],
     "explanation": "Schemas catch syntax errors, not semantic ones such as values in the wrong field. A validation check in code plus a retry that includes the document, the bad result, and the exact error lets the model correct itself. The information is present, so the retry can succeed.",
@@ -39,10 +39,10 @@
     "id": "s6b-03", "scenario": "S6", "domain": "D4", "task": "4.6", "type": "single", "select": 1,
     "stem": "In your pipeline, one Claude session extracts fields from loan documents and then, in the same session, is asked to review its own extraction. A sample audit shows the review step approves nearly every extraction, including ones with subtle errors found by human auditors. Which change is most likely to improve error detection?",
     "options": [
-      "Add an instruction telling the model to be extremely critical and assume at least one error exists.",
-      "Raise the extended thinking budget for the review step in the same session.",
-      "Run the review in a separate, independent Claude instance that receives the document and the extraction but not the generator's reasoning.",
-      "Ask the same session to review the extraction three times and accept it only if all three agree."
+      "Add an instruction telling the model to be extremely critical in its review and to assume that at least one error exists.",
+      "Raise the extended thinking budget for the review step so the model reasons longer before approving each extraction.",
+      "Run the review in a separate Claude instance that gets the document and extraction but not the generator's reasoning.",
+      "Ask the same session to review the extraction three times and accept it only if all three reviews agree."
     ],
     "correct": [2],
     "explanation": "A model that just produced an answer keeps its reasoning context and is less likely to question it. An independent instance without that context catches subtle issues better. It beats self-review instructions and extra thinking.",
@@ -57,10 +57,10 @@
     "id": "s6b-04", "scenario": "S6", "domain": "D5", "task": "5.6", "type": "single", "select": 1,
     "stem": "Your system extracts a company's annual revenue from several filings. One filing states $4.2B and a press release states $4.5B. The pipeline currently keeps whichever value it saw first, and analysts later find the choice was arbitrary. What is the best way to handle this?",
     "options": [
-      "Average the two values and store the result with a rounding note.",
-      "Keep the value from the longer document, since it likely has more context.",
-      "Ask the model to pick the most credible value and drop the other to keep the output clean.",
-      "Keep both values with their source and date, and flag the conflict so a downstream step or reviewer can reconcile it."
+      "Average the two values and store the result alongside a note explaining that it was rounded from two filings.",
+      "Keep the value from the longer document, on the grounds that a longer source likely carries more supporting context.",
+      "Ask the model to pick the single most credible value and drop the other so the output stays clean for downstream use.",
+      "Keep both values with their source and date, and flag the conflict so a later step or reviewer can reconcile it."
     ],
     "correct": [3],
     "explanation": "When credible sources disagree, annotate the conflict with source attribution instead of choosing one. The values may differ because of timing or definitions. Keeping both with sources and dates lets the right step decide.",
@@ -75,17 +75,17 @@
     "id": "s6b-05", "scenario": "S6", "domain": "D2", "task": "2.2", "type": "single", "select": 1,
     "stem": "Your extraction agent calls an MCP tool, lookup_vendor, to enrich results. The tool returns the same text, \"Operation failed\", for timeouts, malformed vendor IDs, and permission denials. The agent retries every failure three times, wasting calls on errors that never succeed. What is the best fix?",
     "options": [
-      "Have the tool return the isError flag with structured metadata: an error category, an isRetryable boolean, and a readable description.",
-      "Lower the agent's retry limit from three to one in the system prompt.",
-      "Return an empty result for every failure so the agent moves on quickly.",
-      "Tell the agent in the system prompt to guess which failures are worth retrying."
+      "Return isError with structured metadata: an error category, an isRetryable boolean, and a readable description.",
+      "Lower the agent's retry limit from three to one in the system prompt so fewer calls are wasted on each failure.",
+      "Return an empty result for every failure so the agent stops retrying and moves on to the next vendor quickly.",
+      "Tell the agent in the system prompt to use its judgment about which of the failures are worth retrying again."
     ],
     "correct": [0],
     "explanation": "A uniform error hides the cause, so the agent cannot choose a recovery. Structured errors with a category and a retryable flag let it retry transient failures and stop on validation or permission failures.",
     "whyWrong": {
       "1": "This cuts retries for transient errors too. It does not tell the agent which failures to retry.",
       "2": "Empty results look like successful queries with no matches. They hide real failures.",
-      "3": "The agent has no information to guess from. The tool must supply it."
+      "3": "The agent has no information to judge from. The tool must supply it."
     },
     "source": "original"
   },
@@ -112,10 +112,10 @@
     "id": "s6b-07", "scenario": "S6", "domain": "D5", "task": "5.4", "type": "single", "select": 1,
     "stem": "An agent spends hours exploring a repository of 400 contract amendments to build a list of counterparties. Late in the session it starts answering with phrases like \"typically, amendments of this kind include...\" instead of naming the specific amendments it read earlier. What is the best technique to counter this?",
     "options": [
-      "Add a system prompt line demanding that it always cite specific amendments.",
-      "Ask it to re-read all 400 amendments before answering each new question.",
-      "Have the agent record key findings in a scratchpad file as it goes and consult that file when answering later questions.",
-      "Raise max_tokens so the agent can write longer, more detailed answers."
+      "Add a system prompt line demanding that the agent always cite the specific amendments it is drawing on.",
+      "Ask the agent to re-read all 400 amendments before it answers each new question about the counterparties.",
+      "Have the agent record key findings in a scratchpad file as it goes, and consult that file for later questions.",
+      "Raise max_tokens so the agent can write longer and more detailed answers about the amendments it reviewed."
     ],
     "correct": [2],
     "explanation": "Long sessions degrade: the model falls back to generic patterns. A scratchpad file persists the specific findings outside the crowded context, so the agent can look them up again.",
@@ -130,10 +130,10 @@
     "id": "s6b-08", "scenario": "S6", "domain": "D1", "task": "1.2", "type": "single", "select": 1,
     "stem": "Your coordinator agent delegates to a table-extraction subagent and a narrative-extraction subagent. The coordinator's prompt to each says only \"extract the key financial terms from the document we discussed\". Both subagents return vague or wrong results. What is the root cause and fix?",
     "options": [
-      "Subagents share the coordinator's memory, so remove the duplicate instructions that confuse them.",
-      "Subagents run in isolated context. Pass the relevant document text and target schema explicitly in each subagent's prompt.",
-      "Let the two subagents message each other directly so they can agree on what the document was.",
-      "Add \"Task\" to the coordinator's allowedTools so the subagents can see its history."
+      "Subagents share the coordinator's memory, so remove the duplicated instructions that are confusing them.",
+      "Subagents run in isolated context, so pass the document text and target schema in each subagent's prompt.",
+      "Let the two subagents message each other directly so that they can agree on which document was meant.",
+      "Add \"Task\" to the coordinator's allowedTools so the spawned subagents are able to see its history."
     ],
     "correct": [1],
     "explanation": "Subagents do not inherit the coordinator's conversation history. Everything they need, such as the document and the schema, must be in their own prompt. The coordinator is responsible for providing it.",
@@ -148,10 +148,10 @@
     "id": "s6b-09", "scenario": "S6", "domain": "D4", "task": "4.4", "type": "single", "select": 1,
     "stem": "Your retry loop re-sends failed extractions with the validation error. For insurance forms, 15% of failures are a missing policy_number. Inspection shows the number appears only on a separate policy schedule that is not part of the uploaded file. Retries fail every time and add cost. What should you change?",
     "options": [
-      "Increase the maximum number of retries from three to six.",
-      "Add a stronger instruction that policy_number is mandatory and must be found.",
-      "Lower the temperature on retries so the model searches the form more carefully.",
-      "Stop retrying when the information is absent from the provided source, return null, and route the case to obtain the missing document or to review."
+      "Increase the maximum number of retries from three to six so the model has more chances to find the policy number.",
+      "Add a stronger instruction that policy_number is mandatory and that the model must find it before it responds.",
+      "Lower the temperature on retries so that the model searches the uploaded form more carefully for the number.",
+      "Skip retries when the data is absent from the uploaded file, return null, and route the case for the missing document."
     ],
     "correct": [3],
     "explanation": "Retry works for format or structure errors. It cannot succeed when the needed information is not in the source. Detect that case, skip the retry, and fix the input or send it to a person.",
@@ -166,10 +166,10 @@
     "id": "s6b-10", "scenario": "S6", "domain": "D2", "task": "2.4", "type": "single", "select": 1,
     "stem": "Your team shares an MCP server that gives the extraction agent access to the internal ERP. Every developer needs it after cloning the repo, but the API token must never be committed. Which configuration is best?",
     "options": [
-      "Add the server to each developer's ~/.claude.json with the token written in directly.",
-      "Commit .mcp.json with the token written in directly, and keep the repository private.",
-      "Define the server in the project's .mcp.json and reference the token as an environment variable such as ${ERP_TOKEN}.",
-      "Describe the server and token in CLAUDE.md so Claude sets it up on request."
+      "Add the server to each developer's ~/.claude.json with the API token written directly into the entry.",
+      "Commit a .mcp.json that contains the API token written directly, and keep the repository private.",
+      "Define the server in the project's .mcp.json and reference the token as an environment variable, ${ERP_TOKEN}.",
+      "Describe the server and token in CLAUDE.md so that Claude sets the connection up for each developer on request."
     ],
     "correct": [2],
     "explanation": "Project-level .mcp.json is shared through version control. Environment variable expansion keeps the secret out of the file. Each developer supplies the token in their own environment.",
@@ -184,10 +184,10 @@
     "id": "s6b-11", "scenario": "S6", "domain": "D5", "task": "5.2", "type": "single", "select": 1,
     "stem": "When enriching extracted invoices, the vendor name \"Apex Supply\" matches three records in the vendor master. The pipeline currently links the record with the highest string similarity, and finance reports occasional payments to the wrong vendor. What should the pipeline do instead?",
     "options": [
-      "Link the most recently updated record, since it is probably the active vendor.",
-      "Return all candidates, flag the match as ambiguous, and ask for an additional identifier such as a tax ID before linking.",
-      "Link the best match when the model reports confidence above 0.8 and otherwise skip enrichment.",
-      "Link the first record returned and log a warning for later review."
+      "Link the most recently updated record, on the assumption that it is probably the vendor that is currently active.",
+      "Return all candidates, flag the match as ambiguous, and ask for an extra identifier such as a tax ID before linking.",
+      "Link the best match only when the model reports confidence above 0.8, and otherwise skip the enrichment step.",
+      "Link the first record the master returns and write a warning to the log so that someone can review it later."
     ],
     "correct": [1],
     "explanation": "With multiple matches, the system should ask for more identifiers instead of choosing by a heuristic. A wrong link has financial consequences. Resolving the ambiguity at the source is safe.",
@@ -202,10 +202,10 @@
     "id": "s6b-12", "scenario": "S6", "domain": "D4", "task": "4.2", "type": "single", "select": 1,
     "stem": "Your system extracts cited claims from research papers. Papers that use inline citations like (Smith, 2021) are handled well, but papers that cite through a numbered bibliography at the end often yield empty citation fields. Prose instructions for both styles are already in the prompt. What is the most effective improvement?",
     "options": [
-      "Add few-shot examples that show correct extraction from both an inline-citation paper and a bibliography-style paper.",
-      "Add a second pass that asks the model to try harder on papers with empty citation fields.",
-      "Convert every paper to plain text first and remove the reference list to simplify the input.",
-      "Build a regular-expression parser for numbered bibliographies and feed its output to the model."
+      "Add few-shot examples showing correct extraction from an inline-citation paper and a bibliography-style paper.",
+      "Add a second pass that tells the model to try harder on any paper whose citation fields came back empty after the first pass.",
+      "Convert every paper to plain text first and strip the reference list to simplify what the model has to read and process.",
+      "Build a regular-expression parser for numbered bibliographies and feed its output to the model together with each paper."
     ],
     "correct": [0],
     "explanation": "Few-shot examples of varied document structures help the model handle each style and reduce empty extractions. They are cheap and generalize. Prose rules alone have already fallen short.",
@@ -239,10 +239,10 @@
     "id": "s6b-14", "scenario": "S6", "domain": "D1", "task": "1.4", "type": "single", "select": 1,
     "stem": "Your extraction agent must validate each extraction against the JSON schema and the business rules before calling the write_to_erp tool. Logs show that in 4% of runs it calls write_to_erp with unvalidated data, and bad records reach the ERP. What is the most effective change?",
     "options": [
-      "Strengthen the system prompt to say that validation is required before any write.",
-      "Add few-shot examples that always show validation preceding the write.",
-      "Add a classifier that predicts which documents are risky and then enables write_to_erp only for the safe ones.",
-      "Add a programmatic prerequisite that blocks write_to_erp until a passing validation result has been recorded for that record."
+      "Strengthen the system prompt to state clearly that validation is required before any call to write_to_erp is made.",
+      "Add few-shot examples in the prompt that always show a validation step happening before the write_to_erp call.",
+      "Add a classifier that predicts which documents are risky and enables write_to_erp only for the ones deemed safe.",
+      "Add a programmatic prerequisite that blocks write_to_erp until a passing validation result exists for that record."
     ],
     "correct": [3],
     "explanation": "When a tool order is required for critical business reasons, enforce it in code. Prompt instructions and examples have a non-zero failure rate. A gate gives a deterministic guarantee.",
@@ -257,10 +257,10 @@
     "id": "s6b-15", "scenario": "S6", "domain": "D2", "task": "2.2", "type": "single", "select": 1,
     "stem": "Your fetch_documents tool queries an archive for source files. It returns an empty list both when no documents match the query and when the storage service times out. The agent treats both as \"no documents exist\" and extracts nothing. How should the tool change?",
     "options": [
-      "Return an error for both situations so the agent always reviews them.",
-      "Return an empty list as a normal success only when no documents matched, and return a structured error that marks a timeout as transient and retryable.",
-      "Return an empty list in both cases but write the reason into the server logs.",
-      "End the whole extraction run the first time the storage service times out."
+      "Return an error in both situations so that the agent always reviews them, whether or not any documents matched.",
+      "Return an empty list as success only when nothing matched, and return a structured transient, retryable error on timeout.",
+      "Return an empty list in both cases but write the specific reason for each into the server logs for later diagnosis.",
+      "End the whole extraction run the first time the storage service times out, and report the failure to the operator."
     ],
     "correct": [1],
     "explanation": "A valid empty result and an access failure need different handling. The first is a successful query with no matches. The second needs a retry decision, so it needs a structured error with a category.",
@@ -275,10 +275,10 @@
     "id": "s6b-16", "scenario": "S6", "domain": "D5", "task": "5.6", "type": "single", "select": 1,
     "stem": "Your system extracts market-size figures from reports. A 2022 report gives $12B and a 2024 report gives $15B for the same market, and the downstream summarizer flags this as a contradiction between sources. Which change in the extraction output best prevents the false contradiction?",
     "options": [
-      "Require a publication or data-collection date alongside every extracted figure so differences over time are read correctly.",
-      "Drop any figure from an older report when a newer one exists.",
-      "Average figures for the same market across all reports.",
-      "Ask the model to choose the more credible report and keep only that figure."
+      "Require a publication or data-collection date alongside every figure so that differences over time are read correctly.",
+      "Drop any figure that comes from an older report whenever a newer report covers the same market and year range.",
+      "Average the figures reported for the same market across all of the reports so that a single value remains.",
+      "Ask the model to choose whichever report is more credible and keep only that figure in the structured output."
     ],
     "correct": [0],
     "explanation": "Without dates, a change over time looks like a conflict. Structured output that carries the publication or collection date lets downstream steps interpret the two values as a trend.",
@@ -294,7 +294,7 @@
     "stem": "Your pipeline validates each extraction and, on failure, retries with the original document, the failed output, and the specific error. Which two failures are most likely to be fixed by this retry? (Select two.)",
     "options": [
       "A warranty_period field is empty because the document never mentions a warranty.",
-      "The PO number is empty because it appears only on a separate schedule that was not uploaded.",
+      "A signatory_name field is empty because the signature block is a scanned image with no readable text.",
       "An amount written as \"1.234,50\" came back in a form that fails the schema's decimal format check.",
       "A tax amount was placed in the discount field, and a validation rule reports the mismatch.",
       "A vendor's address is blank because the scan is missing the page that contains it."
@@ -303,7 +303,7 @@
     "explanation": "Retry with error feedback works when the information is present and the problem is format or structure. A number format mismatch and a value in the wrong field both qualify. The other cases lack the data in the source.",
     "whyWrong": {
       "0": "The document is silent, so there is nothing to find. Null is correct here.",
-      "1": "The data is in a document the model never receives. A retry cannot reach it.",
+      "1": "No readable text reaches the model, so a retry has nothing new to read.",
       "4": "The page is missing from the source, so retrying cannot recover the address."
     },
     "source": "original"
@@ -312,10 +312,10 @@
     "id": "s6b-18", "scenario": "S6", "domain": "D5", "task": "5.4", "type": "single", "select": 1,
     "stem": "A multi-agent pipeline processes thousands of filings. After a crash at hour three, the whole run restarted from scratch and repeated all earlier work. You want recovery to resume near the failure point. Which design is best?",
     "options": [
-      "Keep each agent's full conversation in memory and replay it after a crash.",
-      "Save only the final merged output at the end of the run.",
-      "Run the pipeline on fewer filings at a time so a crash costs less.",
-      "Have each agent export its state to a known location, and have the coordinator load a manifest of that state on resume and inject it into agent prompts."
+      "Keep each agent's full conversation in memory and replay all of it to the agents after a crash occurs.",
+      "Save only the final merged output at the very end of the run, once every filing has been processed.",
+      "Run the pipeline on fewer filings at a time, so that any single crash costs a smaller amount of work.",
+      "Have each agent export state to a known location, and have the coordinator load that manifest on resume."
     ],
     "correct": [3],
     "explanation": "Crash recovery needs state saved outside the process. Agents export structured state to known locations. On resume the coordinator reads the manifest and gives each agent what it needs.",
@@ -330,10 +330,10 @@
     "id": "s6b-19", "scenario": "S6", "domain": "D4", "task": "4.2", "type": "single", "select": 1,
     "stem": "Your extractor pulls dimensions from product spec sheets. Some sheets say \"about half an inch thick\" or \"roughly paperback sized\", and the model invents precise millimeter values for these. Prose instructions about not guessing have not worked. What is the most effective fix?",
     "options": [
-      "Add a rule that every dimension must be reported in millimeters.",
-      "Run each sheet twice and keep the value only if both runs agree.",
-      "Add few-shot examples with informal measurements that show the raw text preserved and no invented precise number.",
-      "Remove informal sheets from the pipeline and process them manually."
+      "Add a rule that every dimension must be reported in millimeters, whatever form the sheet uses to state it.",
+      "Run each sheet twice and keep a dimension only if both of the runs produced exactly the same value.",
+      "Add few-shot examples of informal measurements that keep the raw text and do not invent a precise number.",
+      "Remove the informal sheets from the pipeline and have a person process them by hand instead of the model."
     ],
     "correct": [2],
     "explanation": "Few-shot examples reduce hallucination in extraction tasks that include informal measurements. Showing the desired handling of vague text teaches the model not to fabricate precision. It is a low-effort first step.",
@@ -348,10 +348,10 @@
     "id": "s6b-20", "scenario": "S6", "domain": "D1", "task": "1.6", "type": "single", "select": 1,
     "stem": "Every incoming quarterly filing needs the same three steps: identify its sections, extract the fields in each section, then reconcile figures across sections. The steps never change. Currently one large prompt does everything and quality is uneven. Which decomposition fits best?",
     "options": [
-      "A fixed sequential chain of prompts: section identification, per-section extraction, then a cross-section reconciliation pass.",
-      "A dynamic plan where the model invents new subtasks at each step based on what it finds.",
-      "A coordinator that spawns a new subagent type for each filing it sees.",
-      "The same single prompt with a longer description of the three steps."
+      "A fixed chain of prompts: identify sections, extract each section's fields, then run a cross-section reconciliation pass.",
+      "A dynamic plan in which the model invents new subtasks at each step, based on whatever it finds in the filing.",
+      "A coordinator that spawns a newly defined subagent type for each filing that arrives in the processing queue.",
+      "The same single prompt, rewritten with a longer and more detailed description of the three steps to follow."
     ],
     "correct": [0],
     "explanation": "Predictable multi-step work suits prompt chaining. Per-section analysis followed by a cross-section pass keeps each step focused. Dynamic decomposition is for open-ended tasks.",
@@ -366,10 +366,10 @@
     "id": "s6b-21", "scenario": "S6", "domain": "D2", "task": "2.4", "type": "single", "select": 1,
     "stem": "Your agent loads extracted records into a data warehouse. Before each run it makes many exploratory tool calls to discover which tables and columns exist, which slows runs and wastes tokens. What is the best way to reduce this?",
     "options": [
-      "Add more query tools so the agent can explore the warehouse faster.",
-      "Expose the warehouse schema as an MCP resource so the agent can see what is available without exploratory calls.",
-      "Copy the full schema into every prompt by hand, and update it when it changes.",
-      "Ask the agent to remember the schema between runs."
+      "Add more query tools to the agent so that it can explore the tables and columns of the warehouse faster.",
+      "Expose the warehouse schema as an MCP resource so the agent sees what exists without exploratory calls.",
+      "Copy the full schema into every prompt by hand, and update that copy whenever the warehouse changes.",
+      "Ask the agent to remember the schema between runs so that it does not need to look it up again."
     ],
     "correct": [1],
     "explanation": "MCP resources can expose content catalogs such as database schemas. The agent sees what exists up front, so it does not need to probe with tool calls.",
@@ -384,10 +384,10 @@
     "id": "s6b-22", "scenario": "S6", "domain": "D4", "task": "4.4", "type": "single", "select": 1,
     "stem": "Some supplier invoices contain a printed total that does not match the sum of their own line items, which is an error in the source. Your retry loop keeps forcing the model to adjust numbers until they match, producing figures that appear on no document. What is the better design?",
     "options": [
-      "Retry until the numbers match and accept the result.",
-      "Reject all invoices with a mismatch and delete them from the queue.",
-      "Extract both a calculated_total and the stated_total and set a conflict_detected flag when they differ, instead of forcing a match.",
-      "Always trust the printed total and ignore the line items."
+      "Keep retrying with the validation error until the numbers match, and then accept whatever the model returns.",
+      "Reject every invoice with a mismatch and delete it from the queue, so only consistent invoices continue on.",
+      "Extract calculated_total and stated_total and set conflict_detected when they differ, rather than forcing a match.",
+      "Always trust the printed total on the invoice and ignore the line items, since the total is the stated figure."
     ],
     "correct": [2],
     "explanation": "When the source is inconsistent, forcing agreement fabricates data. Extract the stated and calculated totals, and flag the conflict so a downstream step or reviewer can resolve it.",
@@ -400,20 +400,20 @@
   },
   {
     "id": "s6b-23", "scenario": "S6", "domain": "D5", "task": "5.2", "type": "multi", "select": 2,
-    "stem": "Human reviewers can check only a limited number of extractions each day. Which two conditions are the best triggers for sending an extraction to human review? (Select two.)",
+    "stem": "Your extraction intake assistant lets users upload documents and ask questions about the results. It resolves most requests alone. Which two situations should it escalate to a human instead of handling itself? (Select two.)",
     "options": [
-      "The source documents contradict each other about a key field, such as the contracting party name.",
-      "The document's wording sounds frustrated or angry in tone.",
-      "The vendor name matches several master records and the available identifiers cannot tell them apart.",
-      "The document is longer than 50 pages.",
-      "The model reports high self-confidence, so the case needs a spot check on every field."
+      "A user explicitly asks to speak with a human reviewer about the extraction results for their documents.",
+      "A user's invoice has a blurry total, but zooming into the scan makes the figure clearly legible.",
+      "A user sounds irritated, but the question is routine and concerns a date format the assistant can fix.",
+      "A user's document type needs a treatment that the written processing policy does not address at all.",
+      "A user's document uses DD/MM dates, which the format normalization rules already convert correctly."
     ],
-    "correct": [0, 2],
-    "explanation": "Contradictory sources and unresolvable multiple matches are real ambiguity that the system cannot settle alone. Those cases need a person. Tone, length, and self-confidence do not reliably signal that a case is hard.",
+    "correct": [0, 3],
+    "explanation": "An explicit request for a human should be honored right away. A case the policy is silent on is a policy gap, and the assistant should not guess. The other cases are within what the assistant can resolve.",
     "whyWrong": {
-      "1": "Sentiment is an unreliable proxy for how hard or ambiguous a case is.",
-      "3": "Length alone does not make a document ambiguous. Long documents can be straightforward.",
-      "4": "High self-reported confidence is not a trigger and is poorly calibrated. It would also use up limited reviewer capacity."
+      "1": "The figure is legible after zooming, so the assistant can resolve it itself.",
+      "2": "Frustration alone is not a trigger. The assistant can acknowledge it and still fix a routine issue.",
+      "4": "The normalization rules already handle this format. There is nothing to escalate."
     },
     "source": "original"
   },
@@ -421,10 +421,10 @@
     "id": "s6b-24", "scenario": "S6", "domain": "D4", "task": "4.6", "type": "single", "select": 1,
     "stem": "Reviewers can examine only about 10% of the extracted findings. You want a second verification pass to help decide where they look first. Which design best supports that?",
     "options": [
-      "Send every finding to review in the order it was produced.",
-      "Drop any finding the verification pass considers uncertain.",
-      "Use the verification pass only to rewrite findings more clearly.",
-      "Have the verification pass report a confidence value alongside each finding, then route the low-confidence findings to reviewers."
+      "Send every finding to review in the order it was produced, until the reviewers run out of time each day.",
+      "Drop any finding that the verification pass considers uncertain, so reviewers see only the confident ones.",
+      "Use the verification pass only to rewrite each finding in clearer language before the reviewers read them.",
+      "Have the verification pass report a confidence value with each finding, and route low-confidence ones to reviewers."
     ],
     "correct": [3],
     "explanation": "A verification pass that outputs confidence per finding lets you route review attention to the cases most likely to be wrong. This makes limited reviewer time more effective.",
@@ -439,10 +439,10 @@
     "id": "s6b-25", "scenario": "S6", "domain": "D2", "task": "2.2", "type": "single", "select": 1,
     "stem": "Your submit_to_ledger tool rejects extractions that target a closed fiscal period. It currently returns a generic failure, and the agent resubmits the same record repeatedly and then tells the user \"there was a temporary problem\". How should the tool respond?",
     "options": [
-      "Return a timeout-style error so the agent waits and tries again later.",
-      "Return a success response with an empty body so the agent stops retrying.",
-      "Return an error marked as a business-rule failure with isRetryable set to false and a plain explanation that the period is closed.",
-      "Add a line to the prompt telling the agent to retry at most twice."
+      "Return a timeout-style error so that the agent waits for a while and then tries the submission again later.",
+      "Return a success response with an empty body so that the agent concludes the work is done and stops retrying.",
+      "Return a business-rule error with isRetryable false and a plain explanation that the fiscal period is closed.",
+      "Add a line to the system prompt telling the agent to retry a failed submission at most twice before stopping."
     ],
     "correct": [2],
     "explanation": "A business rule violation will not succeed on retry. A structured error marked non-retryable, with a clear explanation, lets the agent stop and tell the user the real reason.",
@@ -457,10 +457,10 @@
     "id": "s6b-26", "scenario": "S6", "domain": "D2", "task": "2.4", "type": "single", "select": 1,
     "stem": "After extraction, your agent must create Jira tickets for items needing follow-up. A teammate proposes writing a custom MCP server for Jira. What is the best approach?",
     "options": [
-      "Write the custom server so you control every tool description.",
-      "Put the Jira REST call details in the system prompt and let the agent call them through Bash.",
-      "Configure a personal Jira server in each developer's ~/.claude.json.",
-      "Use an existing community Jira MCP server for this standard integration, and reserve custom servers for team-specific workflows."
+      "Write a custom Jira MCP server so that the team controls every tool description and its exact behavior.",
+      "Put the Jira REST call details in the system prompt and let the agent make the calls through Bash.",
+      "Configure a personal Jira server in each developer's ~/.claude.json so everyone can pick their own setup.",
+      "Use an existing community Jira MCP server for this standard integration; keep custom servers for team-specific work."
     ],
     "correct": [3],
     "explanation": "For standard integrations such as Jira, choose existing community MCP servers. Custom servers are for needs unique to your team. This saves effort and maintenance.",
@@ -475,10 +475,10 @@
     "id": "s6b-27", "scenario": "S6", "domain": "D4", "task": "4.2", "type": "single", "select": 1,
     "stem": "Your extractor must label each document as invoice, credit_note, or pro_forma. Clear cases work, but documents such as \"Adjusted invoice - amount owed to customer\" are labeled inconsistently, and rule lists in the prompt do not cover every variation. What is the best fix?",
     "options": [
-      "Add 3 targeted few-shot examples of ambiguous documents that show why one label was chosen over the plausible alternatives.",
-      "Expand the prompt with a table of keywords for each document type.",
-      "Add an \"other\" category and send every ambiguous document to it.",
-      "Train a separate document-type classifier on historical labels."
+      "Add 3 few-shot examples of ambiguous documents showing why one label was chosen over plausible alternatives.",
+      "Expand the prompt with a detailed table of keywords and phrases that signal each of the three document types.",
+      "Add an \"other\" category and send every ambiguous document to it, so that the model never has to guess a label.",
+      "Train a separate document-type classifier on the historical labels and call it before the extraction runs."
     ],
     "correct": [0],
     "explanation": "Examples of ambiguous cases with the reasoning behind the choice teach the model how to judge borderline documents. They also help it generalize to new variations instead of matching a fixed list.",
@@ -493,10 +493,10 @@
     "id": "s6b-28", "scenario": "S6", "domain": "D4", "task": "4.4", "type": "single", "select": 1,
     "stem": "Reviewers dismiss about 30% of the \"suspicious value\" flags your extractor raises, but you cannot tell which kinds of values cause the false alarms. What should you add to enable systematic analysis?",
     "options": [
-      "Raise the flagging threshold until fewer flags are produced.",
+      "Raise the flagging threshold until fewer flags are produced, so reviewers dismiss a smaller number of them.",
       "Add a detected_pattern field to each flag so dismissals can be grouped by what triggered the flag.",
-      "Ask reviewers to write a free-text note on each dismissed flag.",
-      "Turn off the flag feature for a month and compare the results."
+      "Ask reviewers to write a free-text note explaining each dismissal, and read through the notes every week.",
+      "Turn the flagging feature off for a month and compare the downstream error rate with the earlier period."
     ],
     "correct": [1],
     "explanation": "A detected_pattern field records which construct triggered each finding. When reviewers dismiss flags, you can group the dismissals by pattern and see which triggers are false alarms. Then you can fix those prompts.",
@@ -511,10 +511,10 @@
     "id": "s6b-29", "scenario": "S6", "domain": "D5", "task": "5.4", "type": "single", "select": 1,
     "stem": "Your main agent is mapping clause types across a large contract repository. Each investigation, such as \"find every file that includes an indemnity clause\", prints thousands of lines of search output, and the main context is filling up before the high-level analysis is finished. What is the best approach?",
     "options": [
-      "Run every search in the main agent and rely on the context window being large enough.",
-      "Tell the agent to avoid searching and answer from its general knowledge of contracts.",
-      "Delegate each specific question to a subagent that does the verbose exploration and returns a short summary to the main agent.",
-      "Shorten the final report so there is more room left over."
+      "Run every search in the main agent and rely on the context window being large enough to hold the output.",
+      "Tell the agent to avoid searching and to answer from its general knowledge of how contracts are written.",
+      "Delegate each specific question to a subagent that explores verbosely and returns a short summary.",
+      "Shorten the final report as much as possible so that more room is left over in the main agent's context."
     ],
     "correct": [2],
     "explanation": "Subagents isolate verbose exploration output. The main agent keeps its context for high-level coordination and only receives the summaries. Findings can then be passed into the next phase.",
@@ -529,10 +529,10 @@
     "id": "s6b-30", "scenario": "S6", "domain": "D5", "task": "5.6", "type": "single", "select": 1,
     "stem": "A synthesis step merges extracted findings from 30 documents into a single summary. Reviewers cannot trace most statements back to a source, and after two summarization rounds attribution is mostly gone. What design change best preserves provenance?",
     "options": [
-      "Append a bibliography of all 30 documents at the end of the summary.",
-      "Ask the model to recall the likely source of each statement after summarizing.",
-      "Compress the findings more strongly so fewer statements need sources.",
-      "Have extraction output structured claim-source mappings, with document name, excerpt, and date, that the synthesis step must preserve and merge."
+      "Append a bibliography listing all 30 source documents at the end of the summary so readers can find them.",
+      "Ask the model to recall the likely source of each statement after the summarization rounds are finished.",
+      "Compress the findings more strongly in each round so that fewer separate statements need a source.",
+      "Have extraction emit claim-source mappings with document name, excerpt, and date that synthesis must preserve."
     ],
     "correct": [3],
     "explanation": "Attribution is lost when findings are compressed without keeping the link between claim and source. Structured claim-source mappings that every step carries forward keep each statement traceable.",

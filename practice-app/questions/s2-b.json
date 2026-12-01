@@ -54,7 +54,7 @@
     "select": 1,
     "stem": "You are writing a /scaffold-tests skill that should only create new test files. During a trial run, the skill also edited production source files and ran shell commands that deleted a fixtures folder. You need a guarantee that the skill cannot take these actions while it runs. What is the most direct fix?",
     "options": [
-      "Configure allowed-tools in the skill's frontmatter to limit it to the file-writing operations it needs",
+      "Configure allowed-tools in the skill's frontmatter to limit it to file-writing operations",
       "Add a sentence to the skill body saying never to modify production files or to delete anything",
       "Move the skill to ~/.claude/skills/ so that only its author can trigger it by accident",
       "Add the same warning to the root CLAUDE.md so that it is always loaded alongside the skill"
@@ -64,7 +64,7 @@
     "whyWrong": {
       "1": "A written instruction is guidance. It can still be ignored, so it is not a guarantee.",
       "2": "Moving the skill only changes who can run it. It does not limit what the skill can do.",
-      "3": "This is the same prompt-only approach as option B, only placed in a different file. It gives no guarantee."
+      "3": "This is the same prompt-only approach as the skill-body sentence, only placed in a different file. It gives no guarantee."
     },
     "source": "original"
   },
@@ -101,7 +101,7 @@
     "stem": "Your team has a 40-step release checklist that only matters when someone is cutting a release, about twice a month. A developer proposes pasting the whole checklist into the root CLAUDE.md so that Claude always knows it. Meanwhile, coding standards like naming and error handling apply to every task. How should you organize this?",
     "options": [
       "Put both the release checklist and the coding standards into skills that developers invoke on demand",
-      "Put the release checklist in a skill invoked on demand and keep the universal coding standards in CLAUDE.md",
+      "Put the release checklist in an on-demand skill and keep the universal coding standards in CLAUDE.md",
       "Put both into CLAUDE.md, because Claude can ignore the sections that do not apply to the task at hand",
       "Put the release checklist in CLAUDE.md and put the coding standards into a skill, since standards change less"
     ],
@@ -170,7 +170,7 @@
     "select": 1,
     "stem": "Your team must migrate from an old HTTP client library to a new one. A search shows 47 files call the old library, and they use it in several different ways, including custom retry wrappers. You want to avoid rework from dependencies discovered late. What is the best way to use Claude Code?",
     "options": [
-      "Use plan mode to investigate usages and design the migration, then switch to direct execution to carry out the plan",
+      "Use plan mode to investigate and design the migration, then switch to direct execution to implement it",
       "Use direct execution file by file in alphabetical order and fix problems as each file's tests fail",
       "Use direct execution with one long upfront prompt that lists the exact change to make in every file",
       "Use plan mode for the whole task, including every edit, and never leave it until the migration is finished"
@@ -195,8 +195,8 @@
     "options": [
       "Ask Claude to read only the first 50 lines of each file so that discovery output stays small",
       "Skip discovery and ask Claude to design from the directory names alone, then correct it later",
-      "Use the Explore subagent for discovery so that the verbose output is isolated and only a summary returns",
-      "Run discovery and design in the same session and trust that the context window is large enough"
+      "Use the Explore subagent for discovery so verbose output is isolated and only a summary returns",
+      "Run discovery and design in the same session and trust that the context window is large enough to hold both"
     ],
     "correct": [2],
     "explanation": "The Explore subagent isolates verbose discovery output and returns a summary. The main conversation keeps its room for the design phase.",
@@ -286,7 +286,7 @@
     "select": 1,
     "stem": "You added a CI job that runs claude \"review this pull request\" on each PR. The job hangs until the pipeline times out, with the log showing that it is waiting for input. What is the correct fix?",
     "options": [
-      "Run Claude Code with the -p flag so that it runs in non-interactive mode and does not wait for input",
+      "Run Claude Code with the -p flag so that it runs non-interactively and never waits for input",
       "Pipe the word yes into the process so that any prompt that appears is answered automatically",
       "Raise the pipeline timeout from 10 to 30 minutes so that Claude has time to finish its work",
       "Set the --output-format json flag, which switches Claude Code out of interactive mode on its own"
@@ -310,7 +310,7 @@
     "stem": "Your CI job posts Claude's review as one big comment. The team wants each finding posted as an inline comment on the right line, and the posting script keeps failing when it tries to parse Claude's free-text review. What should you change?",
     "options": [
       "Add a prompt line asking Claude to format each finding as file:line - message on its own line",
-      "Write a regular expression that extracts file names and line numbers from the free-text review",
+      "Write a regular expression that extracts file names and line numbers from the free-text review output",
       "Run a second Claude call that converts the review text into JSON before the script reads it",
       "Run Claude Code with --output-format json and --json-schema describing the findings structure"
     ],
@@ -332,8 +332,8 @@
     "select": 1,
     "stem": "In your workflow, the same Claude Code session writes a feature and then is asked to review its own changes. Reviews rarely find problems, yet bugs are reaching production. You want the review step to catch more subtle issues. What should you do?",
     "options": [
-      "Ask the same session to review again with a stricter prompt that tells it to be more critical",
-      "Run the review in a separate, independent Claude Code instance that has not seen the generation session",
+      "Ask the same session to review again with a stricter prompt that tells it to be more critical of every change",
+      "Run the review in an independent Claude Code instance that never saw the generation session",
       "Ask the same session to list its own assumptions first and then review the code against that list",
       "Tell the same session to only report findings that it rates at high confidence to cut the noise"
     ],
@@ -355,10 +355,10 @@
     "select": 1,
     "stem": "Your CI review runs again every time a developer pushes a new commit to an open PR. Developers complain that Claude posts the same comments again, including ones they already fixed or discussed. How do you reduce the duplicates?",
     "options": [
-      "Run the review only on the first commit of each PR and skip all later pushes",
-      "Delete all earlier bot comments before each run so that the PR looks clean again",
-      "Include the prior review findings in context and ask Claude to report only new or still-unaddressed issues",
-      "Lower the number of findings Claude may post per run to three so that duplicates matter less"
+      "Run the review only on the first commit of each PR and skip every later push to that branch",
+      "Delete all earlier bot comments before each run so that the PR looks clean again to developers",
+      "Include prior findings in context and ask Claude to report only new or still-unaddressed issues",
+      "Lower the number of findings Claude may post per run to three so that any duplicates matter much less"
     ],
     "correct": [2],
     "explanation": "When prior findings are included in context, Claude can tell which issues were already raised. Instructing it to report only new or still-unaddressed issues avoids duplicate comments.",
@@ -378,9 +378,9 @@
     "select": 1,
     "stem": "Your CI job asks Claude to generate tests for changed modules. Reviewers report that about a third of the suggested test scenarios are already covered by the existing suite. What is the most effective change?",
     "options": [
-      "Provide the module's existing test files in context so that generation avoids scenarios already covered",
+      "Provide the module's existing test files in context so generation skips covered scenarios",
       "Ask Claude to generate twice as many scenarios so that more of the useful ones are included",
-      "Tell Claude in the prompt to avoid obvious tests without showing it what already exists",
+      "Tell Claude in the prompt to avoid obvious tests without showing it what already exists in the suite",
       "Add a script that deletes generated tests whose names resemble the names of existing tests"
     ],
     "correct": [0],
@@ -427,7 +427,7 @@
     "options": [
       "Give the documentation subagent a larger context window so that it can find the earlier work",
       "Let the refactoring subagent send its results to the documentation subagent directly",
-      "Include the refactoring results explicitly in the documentation subagent's prompt from the coordinator",
+      "Include the refactoring results explicitly in the documentation subagent's prompt",
       "Instruct the documentation subagent to read the coordinator's conversation history before it writes"
     ],
     "correct": [2],
@@ -448,7 +448,7 @@
     "select": 1,
     "stem": "Your coordinator always runs four subagents for every request: refactor, test-generate, document and security-scan. Many requests are small, such as updating a README typo, and still take 20 minutes and cost the full pipeline. What should you change?",
     "options": [
-      "Have the coordinator analyze each request and choose which subagents to invoke based on what it needs",
+      "Have the coordinator analyze each request and choose which subagents to invoke for it",
       "Remove the security-scan and test-generate subagents so that the pipeline is shorter for everybody",
       "Run all four subagents in parallel so that every request finishes in the time of the slowest one",
       "Add a rule that the coordinator must stop after the refactor subagent for any request under ten words"
@@ -472,7 +472,7 @@
     "stem": "Your orchestration of Claude Code opens a pull request after generating code. Logs show that in 8% of runs the agent opens the PR without running the test step first, even though your system prompt says tests must pass before opening a PR. Untested code is reaching reviewers. What change best fixes this?",
     "options": [
       "Rewrite the system prompt in capital letters to stress that the test step is mandatory every time",
-      "Add a programmatic gate that blocks the open-PR step until the test step has returned a passing result",
+      "Add a programmatic gate that blocks the open-PR step until the test step returns a pass",
       "Add few-shot examples showing the agent running tests before every PR, including for tiny changes",
       "Add a classifier that predicts which requests are risky and enables the PR tool only for safe ones"
     ],
@@ -517,7 +517,7 @@
     "select": 1,
     "stem": "You inherit a legacy codebase with almost no tests and are told to add comprehensive tests using Claude Code. The structure is unfamiliar and some modules depend on others in ways nobody has documented. What is the best decomposition approach?",
     "options": [
-      "Map the code structure first, identify high-impact areas, and build a prioritized plan that adapts as dependencies appear",
+      "Map the structure first, find high-impact areas, then build a prioritized plan that adapts as you learn",
       "Generate tests for the files in alphabetical order so that coverage grows in a predictable way",
       "Ask Claude to write a fixed ten-step plan up front and follow it exactly with no changes later",
       "Start with the largest file and write tests for it until its coverage is complete, then continue"
@@ -540,10 +540,10 @@
     "select": 1,
     "stem": "Your team uses Claude Code to review generated code. Detailed instructions describe the desired comment format, but the output varies: some comments have no location, some skip severity, and some omit a suggested fix. Developers cannot act on them consistently. What is the most effective improvement?",
     "options": [
-      "Add more rules to the instructions describing each field in even greater detail",
-      "Ask Claude to double-check its own comment format before it posts each review",
-      "Add a few targeted examples showing the exact format: location, issue, severity and suggested fix",
-      "Post-process each comment with a script that adds default values for the missing fields"
+      "Add more rules to the instructions describing each field in even greater detail and with more edge cases",
+      "Ask Claude to double-check its own comment format against the instructions before it posts each review",
+      "Add a few targeted examples showing the exact format: location, issue, severity and fix",
+      "Post-process each comment with a script that fills in default values for any missing fields"
     ],
     "correct": [2],
     "explanation": "When detailed instructions alone give inconsistent output, few-shot examples are the most effective fix. Showing the exact format with location, issue, severity and suggested fix makes the output consistent.",
@@ -563,7 +563,7 @@
     "select": 1,
     "stem": "Developers dismiss about 30% of the findings from your Claude Code review. You suspect that certain kinds of code constructs trigger most of the false positives, but findings only carry a message and a severity, so you cannot see a pattern. What should you add to the structured findings?",
     "options": [
-      "A free-text field where developers explain why they dismissed each individual finding",
+      "A free-text field where developers explain why they dismissed each individual finding in their own words",
       "A detected_pattern field naming the code construct that triggered each finding, for later analysis",
       "A field with Claude's own confidence from 1 to 10 so that you can filter out the lower ones",
       "A counter of how many times each developer dismissed findings so that you can find the careless ones"
@@ -584,20 +584,20 @@
     "task": "4.6",
     "type": "multi",
     "select": 2,
-    "stem": "A Claude Code session generates a large change across 12 files. You want a review process that catches subtle issues and avoids contradictory findings. Which two practices should you adopt? (Select two.)",
+    "stem": "Your team runs Claude Code reviews over generated changes, but human reviewer time is limited. You want reviewers to spend their attention on the findings most likely to need a human decision. Which two practices should you adopt? (Select two.)",
     "options": [
-      "Review with a second, independent Claude instance that does not have the generator's reasoning context",
-      "Ask the generating session to review its own change and turn on extended thinking for the review",
-      "Add a line to the generation prompt telling Claude to write code that it will find easy to approve",
-      "Review the whole 12-file change in one pass so that the reviewer sees every file at once",
-      "Split the review into focused per-file passes plus a separate cross-file pass for data flow"
+      "Ask the generating session to rate its own change from 1 to 10 and merge anything above 8 unreviewed",
+      "Cut each review to the five highest-severity findings per change and discard every other finding",
+      "Run a verification pass where the model reports a confidence value next to each finding",
+      "Show all findings in one flat list in the order the files were changed and let reviewers sort it out",
+      "Route findings to reviewers by their reported confidence so that scarce time goes to the uncertain ones"
     ],
-    "correct": [0, 4],
-    "explanation": "An independent instance has no reasoning context from generation, so it is more likely to question the decisions. Per-file passes plus a cross-file integration pass avoid attention dilution and contradictions.",
+    "correct": [2, 4],
+    "explanation": "A verification pass can have the model report confidence alongside each finding. Reviewers can then route their attention by that confidence. Every finding is kept, and the uncertain ones get human time first.",
     "whyWrong": {
-      "1": "The same session keeps its generation reasoning. Extended thinking does not remove it, and independent review is more effective.",
-      "2": "This is not a review at all. It biases the code toward approval and catches nothing.",
-      "3": "One pass over many files dilutes attention and can produce contradictory findings."
+      "0": "A session rating its own change keeps its generation reasoning, so it is a weak judge. Merging unreviewed on that score is risky.",
+      "1": "A fixed cap throws away real findings. It does not tell reviewers which remaining ones are uncertain.",
+      "3": "A flat list in file order gives reviewers no signal about where to look first. Their limited time is spent evenly."
     },
     "source": "original"
   },
@@ -633,8 +633,8 @@
     "select": 1,
     "stem": "During a three-hour session exploring a large codebase, Claude Code starts giving inconsistent answers and refers to \"typical patterns\" for services instead of the specific classes it found earlier. You do not want to lose the findings so far. What is the best way to counteract this?",
     "options": [
-      "Have Claude keep a scratchpad file of key findings and refer to it when answering later questions",
-      "Repeat the original question at the end of every message so that Claude stays focused",
+      "Have Claude keep a scratchpad file of key findings and consult it for later questions",
+      "Repeat the original question at the end of every message so that Claude stays focused on the task",
       "Switch to a new session and ask Claude to rediscover everything from the beginning",
       "Tell Claude to stop using general knowledge and to only mention classes that it can name"
     ],
@@ -654,20 +654,20 @@
     "task": "5.4",
     "type": "multi",
     "select": 2,
-    "stem": "You are tracing how refunds flow through a large codebase. The main session is filling up with verbose search and file-read output from the exploration, and you still have several phases of work left. Which two actions best protect the main session's context? (Select two.)",
+    "stem": "A multi-phase codebase investigation uses a coordinator and several subagents, each covering one area. Last week the run crashed halfway, and everything had to be restarted from scratch. You want future crashes to cost almost no finished work. Which two practices should you adopt? (Select two.)",
     "options": [
-      "Read every file in the repository first so that all the information is available later",
-      "Spawn subagents to investigate specific questions, such as tracing refund flow dependencies, and return summaries",
-      "Disable the Grep tool so that Claude produces less search output in the session",
-      "Ask Claude to repeat every earlier finding at the start of each new message in the session",
-      "Use /compact to reduce context usage when the session fills with verbose discovery output"
+      "Have each agent export its state to a known location, and have the coordinator load a manifest on resume",
+      "Keep all findings only in the coordinator's conversation so that one place holds everything",
+      "Rerun the whole investigation from the beginning with a longer timeout so that crashes are less likely",
+      "On resume, inject the loaded state into each agent's prompt so that finished work is not repeated",
+      "Rely on each subagent remembering its earlier findings from its previous run after the restart"
     ],
-    "correct": [1, 4],
-    "explanation": "Subagents isolate the verbose exploration output, so the main agent keeps high-level coordination. The /compact command reduces context use when discovery output has filled the session.",
+    "correct": [0, 3],
+    "explanation": "Agents should export their state to a known location. On resume, the coordinator loads a manifest of that state. It then injects it into the agents' prompts, so finished work is not redone.",
     "whyWrong": {
-      "0": "Reading everything upfront fills the context with the most verbose material and makes the problem worse.",
-      "2": "Without Grep, Claude loses its best way to find entry points. It would have to read more files instead.",
-      "3": "Repeating findings in every message adds tokens. It does not free any context."
+      "1": "Findings kept only in one conversation are lost when the run crashes. Nothing durable remains to resume from.",
+      "2": "A longer timeout does not make a crash safe. Rerunning everything is exactly the lost work you want to avoid.",
+      "4": "Subagents do not keep memory between invocations. A restarted agent knows nothing unless it is told."
     },
     "source": "original"
   },
@@ -682,7 +682,7 @@
     "options": [
       "Pick the value in the code, show it as the timeout and drop the other two without a note",
       "Average the three values and document a timeout of 45 seconds to stay neutral",
-      "Show all three values with their sources and dates, and flag the conflict for a maintainer to resolve",
+      "Show all three values with their sources and dates, and flag the conflict for review",
       "Use the README value because documentation files are written to describe the intended behavior"
     ],
     "correct": [2],
