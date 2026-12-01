@@ -1,0 +1,696 @@
+[
+  {
+    "id": "s5a-01",
+    "scenario": "S5",
+    "domain": "D3",
+    "task": "3.1",
+    "type": "single",
+    "select": 1,
+    "stem": "Your CI job runs `claude -p` on every pull request to apply the team's review criteria (flag unhandled errors in payment code, skip formatting nits). The criteria currently live only in the tech lead's ~/.claude/CLAUDE.md, so reviews on the CI runner ignore them, and so do a new hire's local reviews. What's the right fix?",
+    "options": [
+      "Copy the tech lead's ~/.claude/CLAUDE.md onto the CI runner image and ask each new hire to do the same on their machine.",
+      "Move the criteria into the project-level CLAUDE.md (or .claude/CLAUDE.md) and commit it to the repository.",
+      "Paste the criteria into every pull request description so the review job can read them.",
+      "Add a reviewCriteria array to a .claude/config.json file and commit that file."
+    ],
+    "correct": [1],
+    "explanation": "User-level files apply only to one person and are not shared through version control. A project-level CLAUDE.md is committed with the code, so every checkout, including the CI runner, loads it.",
+    "whyWrong": {
+      "0": "This copies a personal file around by hand. It will drift and it is not versioned with the code.",
+      "2": "This depends on every author remembering to paste the text. CLAUDE.md is the built-in way to give project context.",
+      "3": "Claude Code has no config.json with a criteria array. The setting does not exist."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-02",
+    "scenario": "S5",
+    "domain": "D3",
+    "task": "3.1",
+    "type": "single",
+    "select": 1,
+    "stem": "Your monorepo's root CLAUDE.md has grown to about 1,100 lines covering payments, web, and infrastructure standards. CI reviews of web-package PRs keep citing payments rules, and maintainers say no one can keep the file current. What's the most maintainable restructuring?",
+    "options": [
+      "Add a short summary at the top of the file telling Claude which sections matter for which package.",
+      "Create one CLAUDE.md per package and copy the shared standards into each of them.",
+      "Split the standards into focused files (for example testing.md and api-conventions.md) and have each package's CLAUDE.md @import only the ones that apply to it.",
+      "Tell the CI prompt to ignore any section of CLAUDE.md that does not match the changed files."
+    ],
+    "correct": [2],
+    "explanation": "Modular files with @import let each package load only the standards that matter to it. Maintainers then edit one small file per topic instead of one huge one.",
+    "whyWrong": {
+      "0": "The whole file is still loaded and still has to be maintained. A summary relies on Claude to filter, which is not reliable.",
+      "1": "Copying shared standards into every package creates duplicates that drift apart.",
+      "3": "This is a prompt-only filter. The irrelevant rules still sit in context and can still leak into reviews."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-03",
+    "scenario": "S5",
+    "domain": "D3",
+    "task": "3.1",
+    "type": "single",
+    "select": 1,
+    "stem": "A developer's interactive Claude Code review of a branch flags code that the CI review accepts. You suspect the two environments are loading different CLAUDE.md files. What's the most direct way to see which memory files the developer's session actually loaded?",
+    "options": [
+      "Run /compact and read the summary of loaded instructions.",
+      "Run claude -p and ask it to recite its full system prompt.",
+      "Compare the git history of every CLAUDE.md file in the repository.",
+      "Run the /memory command in the developer's session to see which memory files are loaded."
+    ],
+    "correct": [3],
+    "explanation": "The /memory command shows which memory files are loaded in the current session. That lets you compare it against what you expect CI to load.",
+    "whyWrong": {
+      "0": "/compact shrinks the conversation to save context. It does not list loaded files.",
+      "1": "The model's recital of its prompt is not a reliable record of which files were loaded.",
+      "2": "Git history shows what changed in the files. It does not show which files this session loaded, including user-level ones."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-04",
+    "scenario": "S5",
+    "domain": "D3",
+    "task": "3.3",
+    "type": "single",
+    "select": 1,
+    "stem": "Your CI reviews pull requests that touch application code and Terraform. About 40 lines of Terraform conventions (naming, tagging, state handling) sit in the root CLAUDE.md, so they use context on application-only PRs. What's the most direct way to load them only when they matter?",
+    "options": [
+      "Put them in .claude/rules/terraform.md with YAML frontmatter paths: [\"terraform/**/*\"].",
+      "Move them to the CI user's ~/.claude/CLAUDE.md so they stay out of the repository.",
+      "Keep them in the root CLAUDE.md and add a line saying to apply them only when reviewing Terraform files.",
+      "Create a /terraform-review skill and make the pipeline invoke it on every pull request."
+    ],
+    "correct": [0],
+    "explanation": "A rule file with a paths glob loads only when the work involves matching files. Application-only PRs then skip it and use less context.",
+    "whyWrong": {
+      "1": "A user-level file loads for every session. It is also not shared with the team.",
+      "2": "The lines are still loaded on every PR. You are asking Claude to ignore them, not keeping them out of context.",
+      "3": "A skill needs to be invoked. Invoking it on every PR brings back the same cost and adds pipeline logic."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-05",
+    "scenario": "S5",
+    "domain": "D3",
+    "task": "3.3",
+    "type": "multi",
+    "select": 2,
+    "stem": "Your CI test-generation job writes *.test.ts files that sit next to source files in dozens of directories. A teammate wants to use path-scoped rules in .claude/rules/ for the testing conventions and asks how they behave. Which two statements are accurate? (Select two.)",
+    "options": [
+      "A rule with paths: [\"**/*.test.ts\"] applies to matching files wherever they sit in the repository.",
+      "Each rule file must also be listed in the root CLAUDE.md or it will not load.",
+      "Path-scoped rules load only when Claude works on matching files, which cuts irrelevant context and token use.",
+      "A paths pattern can only name a single directory, so you need one rule file per folder.",
+      "Developers must type a slash command to switch a path-scoped rule on before it applies."
+    ],
+    "correct": [0, 2],
+    "explanation": "Glob patterns match files by name and location pattern, so they cover test files spread across many directories. The rules load only when matching files are involved, which saves context.",
+    "whyWrong": {
+      "1": "Rule files in .claude/rules/ do not need a listing in CLAUDE.md. They are picked up on their own.",
+      "3": "Globs like ** span many directories. That is the main advantage over directory-bound CLAUDE.md files.",
+      "4": "Activation is automatic and based on file paths. No slash command is involved."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-06",
+    "scenario": "S5",
+    "domain": "D3",
+    "task": "3.3",
+    "type": "single",
+    "select": 1,
+    "stem": "A rule file has paths: [\"src/api/*\"] and holds your error-handling conventions. CI reviews of src/api/index.ts follow the conventions, but reviews of src/api/orders/v2/handler.ts do not. What should you change?",
+    "options": [
+      "Copy the conventions into the root CLAUDE.md so they apply everywhere.",
+      "Add a CLAUDE.md file to every nested folder under src/api/.",
+      "Change the pattern to paths: [\"src/api/**/*\"] so nested folders match as well.",
+      "Remove the paths field so the rule always loads."
+    ],
+    "correct": [2],
+    "explanation": "A single * matches only files directly in that folder. A ** pattern reaches nested folders, so the rule loads for deeper files too while staying scoped to src/api.",
+    "whyWrong": {
+      "0": "This works, but it loads the conventions on every PR. It gives up the scoping that was the goal.",
+      "1": "Many extra files to maintain, when one glob fixes the real problem.",
+      "3": "This also loads the rule for unrelated PRs. The pattern was too narrow, not the idea of scoping."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-07",
+    "scenario": "S5",
+    "domain": "D3",
+    "task": "3.5",
+    "type": "single",
+    "select": 1,
+    "stem": "Your CI test-generation prompt says \"write concise, table-driven tests with descriptive names.\" Across modules the output varies: some tests are table-driven, others are repetitive, and naming styles differ. What's the most effective way to get consistent results?",
+    "options": [
+      "Expand the instruction with more adjectives and a longer list of style rules.",
+      "Generate each test file three times and keep the style that appears most often.",
+      "Add a post-processing step that rewrites test names to match a naming pattern.",
+      "Include two or three concrete examples that each show a source function and the exact test you want for it."
+    ],
+    "correct": [3],
+    "explanation": "When prose is read in different ways, concrete input and output examples show exactly what you mean. Two or three examples are usually enough to fix the style.",
+    "whyWrong": {
+      "0": "More prose gives more room for different readings. That is the problem you already have.",
+      "1": "This triples cost and picks the most common style. It does not define the style you want.",
+      "2": "This fixes only names. The structure of the tests still varies."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-08",
+    "scenario": "S5",
+    "domain": "D3",
+    "task": "3.5",
+    "type": "single",
+    "select": 1,
+    "stem": "A developer asks Claude Code to add a result-caching layer to the CI review service, an area the team has never built. Earlier attempts produced code that ignored cache invalidation and failure modes. What approach best surfaces these considerations before any code is written?",
+    "options": [
+      "Write a long specification covering every requirement you can think of before starting.",
+      "Have Claude interview the developer with questions about invalidation, failure modes, and similar design points before implementing.",
+      "Start with direct execution and fix problems as reviewers find them.",
+      "Ask Claude for three implementations and pick the one with the least code."
+    ],
+    "correct": [1],
+    "explanation": "The interview pattern has Claude ask questions first. This brings up design points the developer had not thought of, which is most useful in an unfamiliar area.",
+    "whyWrong": {
+      "0": "You cannot list what you do not know to ask about. The gaps are the problem.",
+      "2": "Problems are found late, after the code is written, and this causes rework.",
+      "3": "Shortest code is not a measure of whether invalidation or failures were considered."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-09",
+    "scenario": "S5",
+    "domain": "D3",
+    "task": "3.5",
+    "type": "single",
+    "select": 1,
+    "stem": "A migration script Claude wrote for your CI test fixtures crashes on rows where the discount column is null, even though the prompt said \"handle missing values gracefully.\" What's the most effective next step?",
+    "options": [
+      "Give specific test cases with example input (a null discount row) and the expected output, then iterate by sharing failures.",
+      "Repeat the instruction in capital letters at the end of the prompt.",
+      "Ask Claude to rewrite the whole script with a longer description of missing values.",
+      "Wrap the whole script in a catch-all error handler that skips bad rows."
+    ],
+    "correct": [0],
+    "explanation": "A concrete case with input and expected output shows exactly what graceful handling means. Sharing test failures then guides the next change.",
+    "whyWrong": {
+      "1": "Shouting repeats the same vague instruction. It does not say what the result should be.",
+      "2": "A longer description still leaves the expected output open to interpretation.",
+      "3": "This hides the failure and silently drops data. It does not produce the correct output."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-10",
+    "scenario": "S5",
+    "domain": "D3",
+    "task": "3.5",
+    "type": "single",
+    "select": 1,
+    "stem": "Claude's generated CI test suite has three problems: tests share a mutable fixture, the fixture reset was reordered to fix cleanup, and the new order breaks async teardown. Fixing any one of them changes the others. How should you give feedback?",
+    "options": [
+      "Send one problem per message so Claude is never confused by several at once.",
+      "Open a separate session for each problem and merge the results.",
+      "Describe all three problems together in one detailed message, because the fixes interact.",
+      "Send only the first problem and let Claude find the rest on its own."
+    ],
+    "correct": [2],
+    "explanation": "When fixes affect each other, Claude needs to see them together to choose a fix that works for all. One-at-a-time feedback is for problems that are independent.",
+    "whyWrong": {
+      "0": "A fix for one will break another, and you will go round in circles.",
+      "1": "Separate sessions cannot see each other's changes. Merging would give conflicts.",
+      "3": "It leaves the interaction hidden until it fails again."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-11",
+    "scenario": "S5",
+    "domain": "D4",
+    "task": "4.1",
+    "type": "single",
+    "select": 1,
+    "stem": "Your review prompt says \"Be conservative and only report findings you are highly confident about.\" Developers still report that about 35% of flagged items are formatting nits and local naming patterns, while the team's real concern is bugs and security. What's the most effective change?",
+    "options": [
+      "Raise the bar to \"only report findings you are at least 95% certain about.\"",
+      "Replace it with explicit criteria: report bugs and security vulnerabilities, and skip minor style and local conventions.",
+      "Run the review twice and report only the findings that appear in both runs.",
+      "Switch to a larger model so its confidence is better calibrated."
+    ],
+    "correct": [1],
+    "explanation": "Specific categories say what to report and what to skip. General words like \"conservative\" or \"high-confidence\" do not improve precision.",
+    "whyWrong": {
+      "0": "A higher number is still a vague confidence filter. The model can be confident about a style nit.",
+      "2": "This can hide real bugs that show up only some of the time, and it does not stop nits that repeat.",
+      "3": "A bigger model does not know which categories your team cares about unless you say so."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-12",
+    "scenario": "S5",
+    "domain": "D4",
+    "task": "4.1",
+    "type": "single",
+    "select": 1,
+    "stem": "Your CI review has three categories with these false-positive rates: security 9%, logic bugs 11%, comment accuracy 52%. Developers have started dismissing every review comment, including the security ones. What's the best immediate step?",
+    "options": [
+      "Keep all categories and add a banner warning that some comments may be wrong.",
+      "Add \"only report when you are sure\" to every category.",
+      "Require developers to label each comment as useful or not before they can merge.",
+      "Temporarily disable the comment-accuracy category and improve its prompt, while keeping the other two running."
+    ],
+    "correct": [3],
+    "explanation": "One noisy category lowers trust in all of them. Turning it off restores trust in the accurate categories while you fix the prompt for the noisy one.",
+    "whyWrong": {
+      "0": "A warning accepts the noise. Developers will keep ignoring comments.",
+      "1": "General confidence wording does not fix a category that has unclear criteria.",
+      "2": "This adds work for developers and does not reduce the false positives."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-13",
+    "scenario": "S5",
+    "domain": "D4",
+    "task": "4.1",
+    "type": "single",
+    "select": 1,
+    "stem": "Your review labels findings critical, major, or minor. The same null-dereference pattern gets \"critical\" in one PR and \"minor\" in another, so your merge-blocking rule on critical findings fires unpredictably. What's the best fix?",
+    "options": [
+      "Ask the model to add a confidence score beside each severity label.",
+      "Add \"classify severity carefully and consistently\" to the prompt.",
+      "Define explicit criteria for each severity level, with a concrete code example for each level.",
+      "Assign severity after the review by matching keywords in the finding text."
+    ],
+    "correct": [2],
+    "explanation": "Clear criteria with code examples show the model where each level starts and ends. That makes the same pattern get the same label.",
+    "whyWrong": {
+      "0": "A confidence score does not define what critical means. Self-reported scores are also poorly calibrated.",
+      "1": "This restates the goal without defining the levels, so it changes little.",
+      "3": "Keyword matching is brittle and misses context. It replaces the problem with a different one."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-14",
+    "scenario": "S5",
+    "domain": "D4",
+    "task": "4.1",
+    "type": "single",
+    "select": 1,
+    "stem": "The line \"check that code comments are accurate\" in your review prompt makes the reviewer flag stale TODOs, old dates, and loose wording. Engineers call 60% of those comments noise. Which rewrite best improves precision?",
+    "options": [
+      "Flag a comment only when the behavior it claims contradicts what the code actually does.",
+      "Check that comments are accurate and important to the reader.",
+      "Check that comments are accurate, but report only when very sure.",
+      "Check that comments are accurate, and keep every report to one sentence."
+    ],
+    "correct": [0],
+    "explanation": "The first option names the exact condition for a finding. The others keep the broad task and only add vague or format wording.",
+    "whyWrong": {
+      "1": "\"Important\" is another vague word. The reviewer still has to guess what counts.",
+      "2": "A confidence filter does not tell the model which comment problems matter.",
+      "3": "Shorter reports do not change which comments get flagged."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-15",
+    "scenario": "S5",
+    "domain": "D4",
+    "task": "4.1",
+    "type": "multi",
+    "select": 2,
+    "stem": "Reviewers say your CI review output is noisy and the severity labels are inconsistent. Which two prompt changes would best improve precision and consistency? (Select two.)",
+    "options": [
+      "List the issue types to report (bugs, security vulnerabilities) and the types to skip (minor style, local conventions).",
+      "Add \"only report findings you are highly confident about.\"",
+      "Add a concrete code example for each severity level.",
+      "Add \"be thorough and report anything that might be an issue\" so nothing is missed.",
+      "Limit the output to five findings per pull request."
+    ],
+    "correct": [0, 2],
+    "explanation": "Explicit report-and-skip categories cut noise at the source. Code examples per severity level make labels consistent.",
+    "whyWrong": {
+      "1": "General confidence wording does not improve precision. It does not say what to report.",
+      "3": "This asks for more output and will raise false positives.",
+      "4": "A cap hides real findings when there are more than five, and does not make the five better."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-16",
+    "scenario": "S5",
+    "domain": "D4",
+    "task": "4.3",
+    "type": "single",
+    "select": 1,
+    "stem": "A custom review service built on the Claude API asks the model to \"respond only with JSON\" so it can post inline PR comments. About 2% of responses include a preamble or a trailing comma, and the comment poster crashes. What's the most reliable fix?",
+    "options": [
+      "Add a regular expression that extracts the JSON and retry when parsing fails.",
+      "Define a tool whose input is a JSON schema for the finding, and read the result from the tool_use block.",
+      "Add few-shot examples of perfectly formatted JSON to the prompt.",
+      "Set the temperature to 0 so the output format stops varying."
+    ],
+    "correct": [1],
+    "explanation": "Tool use with a JSON schema is the most reliable way to get output that fits the schema. It removes JSON syntax errors.",
+    "whyWrong": {
+      "0": "This patches the symptom and still depends on the model's text formatting.",
+      "2": "Examples improve the odds but give no guarantee of valid syntax.",
+      "3": "Lower temperature reduces variation, but does not guarantee valid JSON."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-17",
+    "scenario": "S5",
+    "domain": "D4",
+    "task": "4.3",
+    "type": "single",
+    "select": 1,
+    "stem": "After moving to tool use with a strict schema, no response fails to parse. But some findings are schema-valid and wrong: the line number falls outside the changed lines, and the suggested fix is written into the description field. What explains this, and what should you do?",
+    "options": [
+      "The schema must be misconfigured, so switch tool_choice to \"auto\" to loosen it.",
+      "Mark every field as required so the model has to fill each one carefully.",
+      "Go back to free-text output so the model can explain itself better.",
+      "Schemas remove syntax errors but not semantic ones, so add validation checks (for example, that the line is in the diff) and handle failures."
+    ],
+    "correct": [3],
+    "explanation": "A schema guarantees shape, not truth. Values can fit the schema and still be wrong, so you need your own checks on meaning.",
+    "whyWrong": {
+      "0": "Auto lets the model skip the tool altogether. That makes things worse.",
+      "1": "Required fields force a value to exist. They do not make the value correct.",
+      "2": "Free text brings back syntax errors and does not fix wrong content."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-18",
+    "scenario": "S5",
+    "domain": "D4",
+    "task": "4.3",
+    "type": "single",
+    "select": 1,
+    "stem": "Your pipeline defines two extraction tools, report_security_finding and report_test_gap. On some diff chunks the model answers in plain prose and calls neither. You cannot know in advance which tool a chunk needs. Which configuration guarantees a tool call?",
+    "options": [
+      "Keep tool_choice as \"auto\" and strengthen the system prompt.",
+      "Force report_security_finding with tool_choice {\"type\": \"tool\", \"name\": \"report_security_finding\"}.",
+      "Set tool_choice to \"any\" so the model must call one of the tools.",
+      "Merge both tools into one tool with a type field and keep tool_choice as \"auto\"."
+    ],
+    "correct": [2],
+    "explanation": "With \"any\" the model must call a tool but chooses which one. That fits when the right schema is unknown ahead of time.",
+    "whyWrong": {
+      "0": "With auto the model may still return text, and a prompt does not guarantee otherwise.",
+      "1": "Forcing one tool would make every chunk produce a security finding, even test-gap chunks.",
+      "3": "With auto the model can still reply in prose, so there is still no guarantee."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-19",
+    "scenario": "S5",
+    "domain": "D4",
+    "task": "4.3",
+    "type": "multi",
+    "select": 2,
+    "stem": "Your finding schema has a required suggested_fix string and a fixed category enum. Two problems appear: when no clear remedy exists the model invents a suggested_fix, and new issue types such as license violations get forced into the closest existing category. Which two schema changes address these? (Select two.)",
+    "options": [
+      "Make every field required so the model always completes the schema.",
+      "Replace the category enum with a free-text string.",
+      "Make suggested_fix optional (nullable) so it can be left empty when no remedy is clear.",
+      "Force a specific tool with tool_choice so the schema is always applied.",
+      "Add an \"other\" enum value plus a category_detail string for new issue types."
+    ],
+    "correct": [2, 4],
+    "explanation": "A nullable field lets the model say there is no value instead of making one up. An \"other\" value with a detail string lets the category list grow without misfiling.",
+    "whyWrong": {
+      "0": "Required fields push the model to invent values when none exist.",
+      "1": "Free text loses the consistency of an enum and makes grouping harder.",
+      "3": "Forcing a tool makes sure a schema is used, but does not change what goes in its fields."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-20",
+    "scenario": "S5",
+    "domain": "D4",
+    "task": "4.5",
+    "type": "single",
+    "select": 1,
+    "stem": "You plan to move the nightly full-repository review to the Message Batches API. Today the agent calls a run_linter tool in the middle of each review and uses the output to decide which files to inspect further. What is the problem with moving it as is?",
+    "options": [
+      "There is no problem. Batch requests run tools the same way and simply cost 50% less.",
+      "A batch request cannot run a tool mid-request and return the result, so run the linter first and put its output in each request.",
+      "Use custom_id to carry each tool result back into the matching request while it is processing.",
+      "Poll the batch and send the linter output as a follow-up turn in the same batch request."
+    ],
+    "correct": [1],
+    "explanation": "The batch API does not support multi-turn tool calling inside one request. Tool output must be gathered before you submit.",
+    "whyWrong": {
+      "0": "The cost saving is real, but tool calling inside a request is not supported.",
+      "2": "custom_id only matches requests to results. It is not a way to pass data in.",
+      "3": "A submitted batch request cannot take follow-up turns."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-21",
+    "scenario": "S5",
+    "domain": "D4",
+    "task": "4.5",
+    "type": "multi",
+    "select": 2,
+    "stem": "A nightly batch of 8,000 file reviews finishes with 240 failures. The errors show those requests exceeded the context limit. Which two actions are the right response? (Select two.)",
+    "options": [
+      "Use custom_id to identify exactly which requests failed.",
+      "Resubmit the whole batch with a higher max_tokens value.",
+      "Move the entire workflow to real-time calls.",
+      "Split the oversized files into chunks and resubmit only the failed requests.",
+      "Drop the failed files and accept the coverage gap."
+    ],
+    "correct": [0, 3],
+    "explanation": "The custom_id field links each result to its request, so you can find the failures. Then you fix only those, here by chunking, and resubmit them.",
+    "whyWrong": {
+      "1": "This pays again for the 7,760 requests that worked, and max_tokens does not fix an input that is too large.",
+      "2": "Real-time calls cost more, and 3% failures do not justify abandoning batch.",
+      "4": "This leaves files unreviewed when the failure has a simple fix."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-22",
+    "scenario": "S5",
+    "domain": "D4",
+    "task": "4.5",
+    "type": "single",
+    "select": 1,
+    "stem": "A compliance review of merged code must be delivered within 30 hours of each merge. Batches can take up to 24 hours and carry no latency guarantee. How often should you submit batches so the 30-hour limit is always met?",
+    "options": [
+      "Once a day.",
+      "Every 12 hours.",
+      "Every 8 hours.",
+      "Every 4 hours."
+    ],
+    "correct": [3],
+    "explanation": "A merge may wait for the next submission, then the batch can take 24 hours. Four hours plus 24 hours is 28, which is within 30. Eight hours gives 32, which is not.",
+    "whyWrong": {
+      "0": "A merge could wait 24 hours and then take 24 more, which is 48 hours.",
+      "1": "12 plus 24 is 36 hours, which breaks the 30-hour limit.",
+      "2": "8 plus 24 is 32 hours, which still breaks the limit."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-23",
+    "scenario": "S5",
+    "domain": "D4",
+    "task": "4.5",
+    "type": "single",
+    "select": 1,
+    "stem": "You are about to batch-review 20,000 legacy files overnight with a new prompt. The prompt has only been tried on three files, and you want to avoid paying for repeated resubmissions. What's the best step before submitting the full batch?",
+    "options": [
+      "Submit everything now and resubmit whatever fails.",
+      "Switch to real-time calls so you can watch results as they arrive.",
+      "Refine the prompt on a small, representative sample of files first, then submit the full batch.",
+      "Split the files into 20 batches so a bad prompt only wastes 5% of the work."
+    ],
+    "correct": [2],
+    "explanation": "Testing and refining the prompt on a sample raises the first-pass success rate. That cuts the cost of resubmitting at scale.",
+    "whyWrong": {
+      "0": "A bad prompt wastes the whole run, and you pay again for the resubmission.",
+      "1": "This gives up the batch savings when a cheap sample test would do.",
+      "3": "Smaller batches still run a bad prompt. They only spread the waste out."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-24",
+    "scenario": "S5",
+    "domain": "D1",
+    "task": "1.7",
+    "type": "single",
+    "select": 1,
+    "stem": "An engineer runs a long investigation of a flaky-test cluster in a named Claude Code session. After a teammate's push, 3 of the 40 files the session analyzed were modified. The rest of the earlier analysis is still valid. What's the most efficient way to continue?",
+    "options": [
+      "Resume the named session with --resume and tell it which three files changed, so it re-analyzes only those.",
+      "Start a new session and re-explore all 40 files from scratch.",
+      "Resume the named session and say nothing, so Claude notices the changes on its own.",
+      "Use fork_session to branch the investigation and ask the branch to compare old and new."
+    ],
+    "correct": [0],
+    "explanation": "Most of the prior context is still valid, so resuming saves effort. Naming the changed files lets Claude re-check only what is stale.",
+    "whyWrong": {
+      "1": "This throws away good work. Starting fresh is for when most earlier results are stale.",
+      "2": "Claude may keep trusting old tool results for the changed files.",
+      "3": "Forking is for exploring different approaches from one baseline. It does not tell Claude what changed."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-25",
+    "scenario": "S5",
+    "domain": "D1",
+    "task": "1.5",
+    "type": "single",
+    "select": 1,
+    "stem": "A review agent built with the Agent SDK has a merge_pull_request tool. Policy says changes under /payments must never be merged automatically. The system prompt states this rule, yet in testing 3% of runs still merge payments PRs. What best guarantees compliance?",
+    "options": [
+      "Strengthen the system prompt with capital letters and a repeated warning.",
+      "Add a tool call interception hook that blocks merge_pull_request for payments paths and redirects to human review.",
+      "Add a PostToolUse hook that normalizes the format of the merge result.",
+      "Set the temperature to 0 so the agent follows the system prompt more closely."
+    ],
+    "correct": [1],
+    "explanation": "A hook that intercepts the outgoing call enforces the rule in code every time. Prompt instructions always carry a small chance of being ignored.",
+    "whyWrong": {
+      "0": "This is still prompt-based and still probabilistic.",
+      "2": "A PostToolUse hook runs after the merge. It cannot stop it.",
+      "3": "Lower temperature does not turn a rule into a guarantee."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-26",
+    "scenario": "S5",
+    "domain": "D1",
+    "task": "1.3",
+    "type": "single",
+    "select": 1,
+    "stem": "Your CI coordinator, built with the Agent SDK, spawns a security-review subagent and a test-gap subagent through the Task tool. Both return generic advice unrelated to the PR. The coordinator's prompt to each says only \"Review the current pull request.\" What is the most likely root cause and fix?",
+    "options": [
+      "allowedTools is missing \"Task\", so add it to the coordinator's configuration.",
+      "The subagents share memory and the second overwrote the first, so run them one after the other.",
+      "Subagents do not inherit the coordinator's context, so put the diff and any relevant findings directly in each subagent's prompt.",
+      "The subagent descriptions are too long, so shorten them."
+    ],
+    "correct": [2],
+    "explanation": "A subagent starts with only what its prompt gives it. With no diff in the prompt, it has nothing to review and answers generally.",
+    "whyWrong": {
+      "0": "If Task were missing, no subagents would be spawned at all. These ran and answered.",
+      "1": "Subagents do not share memory between invocations.",
+      "3": "Description length does not explain unrelated answers. The missing diff does."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-27",
+    "scenario": "S5",
+    "domain": "D5",
+    "task": "5.1",
+    "type": "single",
+    "select": 1,
+    "stem": "A CI job reviews a 14-file PR with one pass per file, then joins all per-file findings into one input for a summarizer. The final summaries keep omitting findings from files in the middle of the list, even though those findings are in the input. What's the best fix?",
+    "options": [
+      "Switch to a model with a larger context window.",
+      "Tell the summarizer to read every finding carefully.",
+      "Compress each file's findings to one sentence so the input is shorter.",
+      "Put a key-findings summary at the start of the combined input and group the details under explicit per-file headers."
+    ],
+    "correct": [3],
+    "explanation": "Models handle the start and end of long inputs best and can miss the middle. A key-findings summary up front, plus clear headers, makes the middle easier to use.",
+    "whyWrong": {
+      "0": "More room does not fix the way attention falls across a long input.",
+      "1": "A plain instruction does not change this effect.",
+      "2": "Heavy compression loses details such as line numbers and severity."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s5a-28",
+    "scenario": "S5",
+    "domain": "D3",
+    "task": "3.6",
+    "type": "single",
+    "select": 1,
+    "stem": "Your pipeline script runs claude \"Analyze this pull request for security issues\" but the job hangs indefinitely. Logs indicate Claude Code is waiting for interactive input. What's the correct approach to run Claude Code in an automated pipeline?",
+    "options": [
+      "Add the -p flag: claude -p \"Analyze this pull request for security issues\"",
+      "Set the environment variable CLAUDE_HEADLESS=true before running the command",
+      "Redirect stdin from /dev/null: claude \"Analyze this pull request for security issues\" < /dev/null",
+      "Add the --batch flag: claude --batch \"Analyze this pull request for security issues\""
+    ],
+    "correct": [0],
+    "explanation": "The -p (or --print) flag is the documented way to run Claude Code in non-interactive mode. It processes the prompt, outputs the result to stdout, and exits without waiting for user input—exactly what CI/CD pipelines require.",
+    "whyWrong": {
+      "1": "The CLAUDE_HEADLESS environment variable is a non-existent feature.",
+      "2": "This is a Unix workaround that does not properly address Claude Code's command syntax.",
+      "3": "The --batch flag is a non-existent feature."
+    },
+    "source": "exam-guide"
+  },
+  {
+    "id": "s5a-29",
+    "scenario": "S5",
+    "domain": "D4",
+    "task": "4.5",
+    "type": "single",
+    "select": 1,
+    "stem": "Your team wants to reduce API costs for automated analysis. Currently, real-time Claude calls power two workflows: (1) a blocking pre-merge check that must complete before developers can merge, and (2) a technical debt report generated overnight for review the next morning. Your manager proposes switching both to the Message Batches API for its 50% cost savings. How should you evaluate this proposal?",
+    "options": [
+      "Use batch processing for the technical debt reports only; keep real-time calls for pre-merge checks.",
+      "Switch both workflows to batch processing with status polling to check for completion.",
+      "Keep real-time calls for both workflows to avoid batch result ordering issues.",
+      "Switch both to batch processing with a timeout fallback to real-time if batches take too long."
+    ],
+    "correct": [0],
+    "explanation": "The Message Batches API offers 50% cost savings but has processing times up to 24 hours with no guaranteed latency SLA. This makes it unsuitable for blocking pre-merge checks where developers wait for results, but ideal for overnight batch jobs like technical debt reports.",
+    "whyWrong": {
+      "1": "Relying on \"often faster\" completion isn't acceptable for blocking workflows.",
+      "2": "This reflects a misconception. Batch results can be correlated using custom_id fields.",
+      "3": "This adds unnecessary complexity when the simpler solution is matching each API to its appropriate use case."
+    },
+    "source": "exam-guide"
+  },
+  {
+    "id": "s5a-30",
+    "scenario": "S5",
+    "domain": "D4",
+    "task": "4.6",
+    "type": "single",
+    "select": 1,
+    "stem": "A pull request modifies 14 files across the stock tracking module. Your single-pass review analyzing all files together produces inconsistent results: detailed feedback for some files but superficial comments for others, obvious bugs missed, and contradictory feedback—flagging a pattern as problematic in one file while approving identical code elsewhere in the same PR. How should you restructure the review?",
+    "options": [
+      "Split into focused passes: analyze each file individually for local issues, then run a separate integration-focused pass examining cross-file data flow.",
+      "Require developers to split large PRs into smaller submissions of 3-4 files before the automated review runs.",
+      "Switch to a higher-tier model with a larger context window to give all 14 files adequate attention in one pass.",
+      "Run three independent review passes on the full PR and only flag issues that appear in at least two of the three runs."
+    ],
+    "correct": [0],
+    "explanation": "Splitting reviews into focused passes directly addresses the root cause: attention dilution when processing many files at once. File-by-file analysis ensures consistent depth, while a separate integration pass catches cross-file issues.",
+    "whyWrong": {
+      "1": "This shifts the burden to developers without improving the system.",
+      "2": "Larger context windows don't solve attention quality issues.",
+      "3": "This would suppress detection of real bugs by requiring consensus on issues that may only be caught intermittently."
+    },
+    "source": "exam-guide"
+  }
+]

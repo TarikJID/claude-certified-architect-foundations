@@ -1,0 +1,547 @@
+[
+  {
+    "id": "s1b-01", "scenario": "S1", "domain": "D1", "task": "1.2", "type": "single", "select": 1,
+    "stem": "Your support agent uses a coordinator with four subagents: billing, orders, returns, and account. The coordinator currently invokes all four for every incoming message. Simple requests such as 'where is my order?' take 40 seconds and cost four times what they should, while complex multi-issue cases work well. What is the most effective change?",
+    "options": [
+      "Instruct each subagent to return immediately when it judges that the request is outside its specialty.",
+      "Have the coordinator analyze each request and dynamically choose which subagents to invoke, running only those the request needs.",
+      "Replace the four subagents with a single agent that holds every tool from all four specialties.",
+      "Cache subagent outputs for common questions so repeat requests can skip the full pipeline."
+    ],
+    "correct": [1],
+    "explanation": "The coordinator is the part that decides who works on a request. Letting it pick only the needed subagents removes the wasted calls and keeps the multi-agent design that works for hard cases.",
+    "whyWrong": {
+      "0": "The subagents would still be started and billed. The waste is in the routing decision, which belongs to the coordinator.",
+      "2": "One agent with all tools makes tool choice harder and throws away the design that works well for complex cases.",
+      "3": "Caching helps only repeat questions. Most requests, like order status, are unique to each customer."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-02", "scenario": "S1", "domain": "D1", "task": "1.2", "type": "single", "select": 1,
+    "stem": "The coordinator spawns a disputes subagent with the prompt 'Investigate the customer's billing dispute.' The subagent keeps asking for the customer ID and order number that the customer already gave the coordinator earlier in the conversation. What is the most effective fix?",
+    "options": [
+      "Turn on a setting so the subagent automatically reads the coordinator's conversation history.",
+      "Raise the subagent's turn limit so it has room to recover the missing details through extra tool calls.",
+      "Store customer details in a shared memory file that every subagent invocation loads when it starts.",
+      "Put the customer ID, order number, and dispute details directly into the subagent's prompt when the coordinator spawns it."
+    ],
+    "correct": [3],
+    "explanation": "Subagents work in isolated context. They do not see the coordinator's history. The coordinator must hand over every fact the subagent needs inside the prompt.",
+    "whyWrong": {
+      "0": "No such automatic inheritance exists. Subagents start with only what is in their prompt.",
+      "1": "More turns do not give the subagent facts it never received. It would just keep asking or guessing.",
+      "2": "Subagents do not share memory between invocations, so this adds infrastructure for a problem a prompt solves."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-03", "scenario": "S1", "domain": "D1", "task": "1.2", "type": "single", "select": 1,
+    "stem": "Your orders subagent finds a carrier delay that the billing subagent needs. To save time, a developer lets the billing subagent call the orders subagent directly. Since then, failures are hard to trace, and the two agents sometimes work from different versions of the facts. Which design is best?",
+    "options": [
+      "Route all subagent communication through the coordinator, which passes the orders findings to the billing subagent.",
+      "Keep the direct calls and add a log line in each subagent recording every message it sends.",
+      "Merge the billing and orders subagents into one agent so that they never need to communicate.",
+      "Let the subagents write findings to a shared database that each one reads whenever it wants."
+    ],
+    "correct": [0],
+    "explanation": "In a hub-and-spoke design the coordinator handles all communication. That gives one place to see what happened, handle errors, and control which facts each agent receives.",
+    "whyWrong": {
+      "1": "Logs in each agent still leave no single owner of error handling or information flow.",
+      "2": "Merging gives up the specialization and bloats one agent's tool set to avoid a routing problem.",
+      "3": "A free-for-all shared store removes control over information flow and makes version differences more likely."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-04", "scenario": "S1", "domain": "D1", "task": "1.2", "type": "single", "select": 1,
+    "stem": "A customer writes: 'My account is locked, I was charged twice, and my package never arrived.' The coordinator decomposes this into one task, 'investigate the double charge,' and delegates it to the billing subagent only. The final reply resolves billing but ignores the other two problems. What is the most effective fix?",
+    "options": [
+      "Pass the full conversation transcript to the billing subagent so that it sees every problem.",
+      "Add a last step where the agent asks the customer whether anything else remains unresolved.",
+      "Update the coordinator's prompt so it lists every distinct concern in the message and delegates each one.",
+      "Add a fourth subagent that reviews the final reply for tone and completeness."
+    ],
+    "correct": [2],
+    "explanation": "The root cause is a decomposition that was too narrow. The coordinator turned three concerns into one task. Fixing how it breaks down the request fixes the coverage gap at its source.",
+    "whyWrong": {
+      "0": "The billing subagent is not the problem. Even with the transcript it would still stay inside billing.",
+      "1": "This pushes the coordinator's mistake onto the customer, who already stated all three problems.",
+      "3": "A reviewer only catches the gap after the fact and adds cost. The decomposition should be right first."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-05", "scenario": "S1", "domain": "D1", "task": "1.4", "type": "single", "select": 1,
+    "stem": "In 6% of conversations the agent calls close_account right after the customer asks, before verify_identity has returned success. Several accounts were closed for people who were not the owner. The system prompt already states that verification must come first. What is the most effective change?",
+    "options": [
+      "Move the verification rule to the top of the system prompt and mark it CRITICAL in capital letters.",
+      "Add three few-shot examples in which the agent verifies identity before any account closure.",
+      "Add a second model call that reviews each planned tool call and flags any that skip verification.",
+      "Add a prerequisite gate that rejects close_account calls until verify_identity has returned success in this session."
+    ],
+    "correct": [3],
+    "explanation": "Closing an account is a high-stakes action, so the order of steps must be guaranteed. A programmatic gate blocks the call every time. Prompt wording always leaves some chance of failure.",
+    "whyWrong": {
+      "0": "Stronger wording is still guidance. The model can still skip it in a small share of cases.",
+      "1": "Examples improve the odds but cannot guarantee the order.",
+      "2": "Another model call is also probabilistic and adds cost. A plain code check is exact."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-06", "scenario": "S1", "domain": "D1", "task": "1.4", "type": "single", "select": 1,
+    "stem": "When the agent escalates a case, the human agents see only the ticket, not the conversation transcript. They report spending several minutes re-asking customers for basic facts before they can act. What should the escalation call include?",
+    "options": [
+      "The full raw conversation as a single text field, so reviewers can search it.",
+      "A structured summary with customer ID, root cause, refund amount, and recommended action.",
+      "A sentiment score and the agent's confidence rating so reviewers can prioritize their queue.",
+      "A one-line reason code from a fixed list, since reviewers can query the backend themselves."
+    ],
+    "correct": [1],
+    "explanation": "Human agents need the key facts and a next step without reading everything. A structured handoff with the customer, the cause, the amount, and the recommendation lets them act at once.",
+    "whyWrong": {
+      "0": "A raw dump hides the key facts in long text. The reviewer still has to dig for them.",
+      "2": "Sentiment and confidence do not tell a reviewer what happened or what to do.",
+      "3": "A code alone drops the root cause and the amounts, and reviewers would redo the investigation."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-07", "scenario": "S1", "domain": "D1", "task": "1.4", "type": "multi", "select": 2,
+    "stem": "Your team is deciding which support rules to enforce with programmatic checks rather than prompt instructions. Which two rules most need deterministic enforcement? (Select two.)",
+    "options": [
+      "Use a warm, empathetic tone when a customer reports a damaged item.",
+      "Never call process_refund before verify_identity has succeeded for the customer.",
+      "Keep replies under 150 words unless the customer asks for more detail.",
+      "Offer to email a written summary at the end of each conversation.",
+      "Never issue a second refund for an order that already has a completed refund."
+    ],
+    "correct": [1, 4],
+    "explanation": "Rules that protect money and identity need guarantees. A prompt can fail some small share of the time, and a single failure here costs real money. Tone and length rules are low-risk.",
+    "whyWrong": {
+      "0": "Tone is a soft quality. An occasional miss does no financial harm.",
+      "2": "Length is a style preference, not a compliance rule.",
+      "3": "An optional courtesy does not need a guarantee."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-08", "scenario": "S1", "domain": "D1", "task": "1.4", "type": "single", "select": 1,
+    "stem": "A customer's message raises a damaged item, a wrong charge on a different order, and a question about loyalty points. The agent handles them one after another, re-fetching the customer record each time, and sometimes forgets the third concern. Which approach is best?",
+    "options": [
+      "Handle only the first concern and ask the customer to send the others as separate messages.",
+      "Increase the maximum iteration count so that the agent has room to finish all three.",
+      "Split the message into distinct items, investigate them in parallel using shared customer context, then synthesize one reply.",
+      "Build a fixed pipeline with one stage per concern type that always runs in the same order."
+    ],
+    "correct": [2],
+    "explanation": "Breaking the message into separate items makes sure none is dropped. Running them in parallel with shared context avoids repeated lookups. A final synthesis gives the customer one clear answer.",
+    "whyWrong": {
+      "0": "This makes the customer do the work and lowers first-contact resolution.",
+      "1": "More iterations do not stop a concern from being forgotten. Nothing tracks the three items.",
+      "3": "A fixed order handles concerns that are not present and cannot adapt to which ones the customer raised."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-09", "scenario": "S1", "domain": "D1", "task": "1.6", "type": "single", "select": 1,
+    "stem": "A weekly quality audit sends 60 resolved support transcripts to Claude in one prompt and asks for tone, policy-accuracy, and recurring-problem findings. Results are inconsistent. Some transcripts get deep feedback and others get none, and the same pattern is flagged in one place and called fine in another. What is the best restructure?",
+    "options": [
+      "Review each transcript in its own pass for local issues, then run a separate pass over the results to find cross-transcript patterns.",
+      "Tell Claude to be more thorough and to give every transcript equal attention.",
+      "Move to a model with a larger context window so all 60 transcripts fit with more room.",
+      "Run the same 60-transcript prompt three times and keep only findings that appear in all runs."
+    ],
+    "correct": [0],
+    "explanation": "Too much in one pass dilutes attention. Per-transcript passes give consistent local feedback. A separate integration pass then looks for patterns across transcripts.",
+    "whyWrong": {
+      "1": "Asking for equal attention is a general instruction. It does not change the cause, which is overload.",
+      "2": "More room does not fix attention spread thinly across many items.",
+      "3": "Repeated runs of the same overloaded prompt keep the inconsistency and triple the cost."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-10", "scenario": "S1", "domain": "D1", "task": "1.6", "type": "single", "select": 1,
+    "stem": "A billing-dispute investigation follows a fixed five-step chain: check charges, check refunds, check subscription, check promotions, write summary. About 20% of disputes involve a payment-processor outage or a duplicate account. In those cases the early findings make later steps irrelevant, and the real cause is never investigated. What is the best approach?",
+    "options": [
+      "Add more steps to the chain that cover processor outages and duplicate accounts.",
+      "Keep the chain, but run it twice and compare the two summaries.",
+      "Move each step into its own subagent so that the steps run in parallel.",
+      "Use dynamic decomposition so the agent creates subtasks from what each finding reveals instead of following a fixed chain."
+    ],
+    "correct": [3],
+    "explanation": "Disputes are open-ended. What to check next depends on what was just found. Adaptive decomposition lets the agent follow the evidence. A fixed chain suits only predictable work.",
+    "whyWrong": {
+      "0": "A longer fixed chain still cannot handle the next unexpected cause and wastes steps on cases where they do not apply.",
+      "1": "Running a flawed chain twice gives the same blind spot twice.",
+      "2": "Parallel steps are faster but still fixed. They cannot react to a finding."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-11", "scenario": "S1", "domain": "D1", "task": "1.6", "type": "single", "select": 1,
+    "stem": "Leadership asks: 'Reduce the number of refund-related escalations.' There were 14,000 escalations last quarter, no list of causes exists, and different causes need different fixes. How should the investigation agent be set up?",
+    "options": [
+      "A fixed pipeline: classify each escalation, count by category, then write recommendations.",
+      "Map the escalations first, identify the high-impact categories, then build a prioritized plan that adapts as dependencies appear.",
+      "Read all 14,000 escalations in order and write the recommendations at the end.",
+      "Ask the agent to propose fixes directly from the policy documents without analyzing the escalations."
+    ],
+    "correct": [1],
+    "explanation": "This is an open-ended task. The agent should first map the structure, find where the impact is, and then plan. The plan can change as new dependencies show up.",
+    "whyWrong": {
+      "0": "A fixed list of categories assumes you already know the causes. Here they are unknown.",
+      "2": "Reading everything in order floods the context and has no prioritization.",
+      "3": "Policies do not show why escalations happen. The data is the evidence."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-12", "scenario": "S1", "domain": "D1", "task": "1.6", "type": "single", "select": 1,
+    "stem": "Every inbound ticket must be assessed on the same four aspects: product category, urgency, policy area, and required tool access. A single combined prompt sometimes skips one aspect. The four aspects are always the same, whatever the ticket says. What is the best decomposition?",
+    "options": [
+      "Use dynamic decomposition where the agent decides which aspects to check for each ticket.",
+      "Replace the prompt with a coordinator and four subagents that run in parallel.",
+      "Use a fixed sequential prompt chain with one focused step per aspect, because the aspects are predictable.",
+      "Add few-shot examples of tickets that were assessed on all four aspects."
+    ],
+    "correct": [2],
+    "explanation": "When the aspects are known in advance, a prompt chain with one focused step each makes sure none is skipped. Dynamic decomposition is for work where the next step depends on what is found.",
+    "whyWrong": {
+      "0": "Letting the agent choose is the same cause as skipping an aspect.",
+      "1": "Four subagents and a coordinator is heavy infrastructure for a predictable, simple task.",
+      "3": "Examples improve the odds but do not guarantee each aspect gets its own step."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-13", "scenario": "S1", "domain": "D2", "task": "2.2", "type": "single", "select": 1,
+    "stem": "lookup_order returns the text 'Operation failed' for timeouts, invalid order numbers, and orders that belong to other customers. In the logs, the agent retries invalid order numbers repeatedly and tells customers with restricted orders that 'the system is down.' What is the most effective change to the tool?",
+    "options": [
+      "Return an error with isError set and structured metadata: an error category, an isRetryable flag, and a readable description.",
+      "Add a system prompt paragraph that explains every reason lookup_order might say 'Operation failed.'",
+      "Wrap every call in a fixed retry of three attempts so that transient failures recover.",
+      "Make the tool raise an exception that ends the agent loop so a human reviews each failure."
+    ],
+    "correct": [0],
+    "explanation": "The agent cannot choose the right recovery from a generic message. The error category and retry flag tell it whether to retry, fix the input, or explain the problem.",
+    "whyWrong": {
+      "1": "The prompt cannot tell which cause happened on a given call. The tool has that information.",
+      "2": "Blind retries waste calls on errors that will never succeed, like invalid numbers.",
+      "3": "Ending the loop for every failure turns simple, recoverable errors into escalations."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-14", "scenario": "S1", "domain": "D2", "task": "2.2", "type": "single", "select": 1,
+    "stem": "process_refund rejects a request because the order is outside the 30-day return window. The tool returns a generic error, the agent retries the call twice, and then tells the customer 'something went wrong.' What should the tool return instead?",
+    "options": [
+      "A transient error category, so the agent waits and retries once the window check passes.",
+      "An empty success response, so the agent can move on without surfacing the failure.",
+      "An error flagged as non-retryable, labeled as a business rule violation, with a customer-friendly explanation of the policy.",
+      "A permission error, so the agent escalates every out-of-window request to a human."
+    ],
+    "correct": [2],
+    "explanation": "A policy refusal will not change on retry. The agent needs to know that and have wording it can share with the customer, such as the window length.",
+    "whyWrong": {
+      "0": "The window will not pass on retry. Calling it transient causes the wasted retries again.",
+      "1": "Hiding the failure means the agent may tell the customer a refund happened.",
+      "3": "This is a business rule, not a permission problem. Many such cases just need a clear explanation."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-15", "scenario": "S1", "domain": "D2", "task": "2.2", "type": "multi", "select": 2,
+    "stem": "The agent receives different error types from your backend tools. Which two behaviors are correct? (Select two.)",
+    "options": [
+      "Retry a transient timeout from lookup_order after a short delay, within a retry limit.",
+      "Resend a validation error's invalid order number unchanged, since the backend may accept it on the second try.",
+      "Explain a business-rule refusal to the customer in plain words without retrying the call.",
+      "Retry a permission error up to three times in case the access setting refreshes.",
+      "Treat every tool error as a reason to escalate to a human immediately."
+    ],
+    "correct": [0, 2],
+    "explanation": "Each error type calls for a different response. Transient errors may pass on retry. Business refusals will not, so the agent should explain them.",
+    "whyWrong": {
+      "1": "A validation error means the input is wrong. The same input will fail again. The agent should fix it or ask the customer.",
+      "3": "A permission failure will not fix itself through retries.",
+      "4": "Escalating every error wastes human time on cases the agent can recover from."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-16", "scenario": "S1", "domain": "D2", "task": "2.2", "type": "single", "select": 1,
+    "stem": "get_customer returns an empty list both when no customer matches and when the customer database times out. The agent tells customers who simply hit a timeout that no account exists under their email. What is the best fix?",
+    "options": [
+      "Make the agent always call get_customer twice before it concludes that an account does not exist.",
+      "Return a structured transient error with a retryable flag for timeouts, and keep empty results as valid successes.",
+      "Return the same error format for both cases so the agent treats them identically.",
+      "Have the agent ask customers for another email whenever the result is empty."
+    ],
+    "correct": [1],
+    "explanation": "A failed lookup and a lookup with no matches mean different things. The tool should say which one happened so the agent can retry a failure but report an honest empty result.",
+    "whyWrong": {
+      "0": "Two calls do not tell the agent which kind of empty result it got, and a longer outage still looks the same.",
+      "2": "Treating them the same is the current problem. It hides the difference.",
+      "3": "This blames the customer for a system failure."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-17", "scenario": "S1", "domain": "D2", "task": "2.2", "type": "single", "select": 1,
+    "stem": "In your multi-agent support system, the orders subagent's carrier-tracking call times out about 5% of the time. Today every timeout is sent straight to the coordinator, which restarts the whole case. What is the best design?",
+    "options": [
+      "Have the subagent return empty tracking data so the coordinator never sees a failure.",
+      "End the whole case on the first timeout and ask the customer to try again later.",
+      "Have the coordinator retry every failed subagent task from the start.",
+      "Let the subagent retry transient failures locally, and propagate only unresolved errors with what was attempted and any partial results."
+    ],
+    "correct": [3],
+    "explanation": "The subagent is closest to the failure and can fix most timeouts itself. If it cannot, it should pass on what it tried and what it found so the coordinator can decide.",
+    "whyWrong": {
+      "0": "Empty data looks like a successful lookup with no result. This hides the failure.",
+      "1": "Ending the case for one timeout throws away work and frustrates customers.",
+      "2": "Restarting from scratch repeats work that already succeeded."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-18", "scenario": "S1", "domain": "D2", "task": "2.4", "type": "single", "select": 1,
+    "stem": "Your team's support-agent project uses a shared MCP server that requires an API token. Developers currently paste the token into each machine's config, and one was committed to the repository. What is the best setup?",
+    "options": [
+      "Define the server in the project-level .mcp.json and use environment variable expansion, such as ${SUPPORT_API_TOKEN}, for the token.",
+      "Commit a .mcp.json with one team-wide token written in, so every clone works immediately.",
+      "Define the server in each developer's user-level ~/.claude.json with the token written in.",
+      "Put the token in CLAUDE.md so Claude Code can pass it to the server when asked."
+    ],
+    "correct": [0],
+    "explanation": "The project-level file is shared through version control, so everyone gets the same server. Variable expansion keeps the actual secret out of the repository. Each developer sets their own value locally.",
+    "whyWrong": {
+      "1": "This commits the secret to the repository.",
+      "2": "User-level config is personal. It is not shared with the team and still holds the token in a file.",
+      "3": "CLAUDE.md holds instructions, not server credentials, and would expose the token in the repository."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-19", "scenario": "S1", "domain": "D2", "task": "2.4", "type": "single", "select": 1,
+    "stem": "While developing the agent in Claude Code, engineers notice that Claude Code uses the built-in Grep tool on exported policy files instead of your team's MCP search_policies tool. That tool's description reads only 'Searches policies,' yet it provides semantic search over versioned policy articles. What is the best first step?",
+    "options": [
+      "Remove Grep from the allowed tools for the whole team.",
+      "Add a line to CLAUDE.md telling Claude never to use Grep.",
+      "Expand the MCP tool description to explain what it does, its inputs and outputs, and how it differs from Grep.",
+      "Rewrite the server as a built-in tool so that it loads before Grep."
+    ],
+    "correct": [2],
+    "explanation": "The model chooses tools mainly from their descriptions. A one-line description does not show the tool is more capable. A richer description fixes the cause at low cost.",
+    "whyWrong": {
+      "0": "Removing Grep hurts the many tasks where Grep is the right tool.",
+      "1": "A blanket ban has the same downside and does not make the MCP tool clearer.",
+      "3": "MCP servers cannot be turned into built-in tools, and load order is not the problem."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-20", "scenario": "S1", "domain": "D2", "task": "2.4", "type": "single", "select": 1,
+    "stem": "The support agent makes four to six exploratory tool calls at the start of each conversation to find out which policy articles and return categories exist before it can answer. What is the most effective way to cut those calls?",
+    "options": [
+      "Add a tool that returns a ranked list of all articles after every customer message.",
+      "Expose the policy article catalog and the category list as MCP resources so that the agent can see what is available up front.",
+      "Paste every policy article into the system prompt.",
+      "Limit the agent to two exploratory calls per conversation using the loop's iteration cap."
+    ],
+    "correct": [1],
+    "explanation": "MCP resources are meant to show a catalog of available content. With the catalog visible, the agent does not have to explore to learn what exists.",
+    "whyWrong": {
+      "0": "A new tool adds another call after every message, which is what you want to avoid.",
+      "2": "Pasting everything fills the context with articles that most conversations never need.",
+      "3": "A cap on calls does not give the agent the information. It just makes answers worse."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-21", "scenario": "S1", "domain": "D2", "task": "2.4", "type": "multi", "select": 2,
+    "stem": "Your team needs two integrations for the support system: a Jira connection for engineering bug tickets, and a connection to your proprietary refund ledger that has team-specific approval rules. Which two choices are best? (Select two.)",
+    "options": [
+      "Use an existing community MCP server for Jira.",
+      "Build a custom Jira MCP server so you control every detail.",
+      "Search for a community MCP server for the proprietary ledger.",
+      "Build a custom MCP server for the refund ledger.",
+      "Build one custom server that covers both systems to simplify configuration."
+    ],
+    "correct": [0, 3],
+    "explanation": "Standard integrations like Jira are best served by an existing community server. Custom servers are for workflows that are specific to your team, like your own ledger and its rules.",
+    "whyWrong": {
+      "1": "A custom Jira server repeats work that the community has already done.",
+      "2": "A community server cannot know your internal ledger or its approval rules.",
+      "4": "One custom server for both builds and maintains the standard part for no benefit."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-22", "scenario": "S1", "domain": "D4", "task": "4.2", "type": "single", "select": 1,
+    "stem": "Your tool descriptions are detailed, yet for ambiguous messages such as 'I was charged twice for my last order' the agent alternates between calling lookup_order and get_customer first. Explicit rules in the prompt have not resolved it. What is the most effective next step?",
+    "options": [
+      "Add a keyword-based router that sends messages containing 'charged' to lookup_order.",
+      "Extend each tool description with another paragraph of edge cases.",
+      "Add 15 to 20 examples covering every phrase customers might use to the system prompt.",
+      "Add two to four targeted few-shot examples of ambiguous requests that show why one tool was chosen over the plausible alternatives."
+    ],
+    "correct": [3],
+    "explanation": "For ambiguous cases, a few examples that show the reasoning teach the model how to decide. It then applies that judgment to new phrasings.",
+    "whyWrong": {
+      "0": "Keyword rules are brittle and miss phrasings that the model could handle.",
+      "1": "The descriptions are already detailed. More text will not settle a judgment call.",
+      "2": "A very long list tries to cover every case and still misses new ones. A few well-chosen examples generalize better."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-23", "scenario": "S1", "domain": "D4", "task": "4.4", "type": "single", "select": 1,
+    "stem": "The agent produces its handoff summary as JSON. A validator rejects 9% of summaries because refund_amount arrives as '$45.00 USD' where a number is required. It also rejects some because order_date is missing, a date the conversation never mentioned. How should failed summaries be handled?",
+    "options": [
+      "Retry with the failed output and the specific validation error for the format problem, and do not expect retries to fix information the source lacks.",
+      "Retry every failed summary up to five times with the same prompt.",
+      "Drop the validator and parse the amount in downstream code.",
+      "Make every field optional so that no summary fails validation."
+    ],
+    "correct": [0],
+    "explanation": "Feeding back the exact error lets the model fix a format mistake. A missing date cannot be fixed by retrying, because the information is not in the source.",
+    "whyWrong": {
+      "1": "The same prompt gives the same failure, and the missing date can never be found.",
+      "2": "This removes the check that caught the problem and moves the work downstream.",
+      "3": "Optional fields hide real gaps. Only fields that may be truly absent should be optional."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-24", "scenario": "S1", "domain": "D4", "task": "4.6", "type": "single", "select": 1,
+    "stem": "To catch bad refund approvals, a team adds an instruction to the same agent session: 'Before finalizing, re-check whether your approval was correct.' The agent rarely changes its decisions, and audits find that 7% of approvals violate policy. What is the best improvement?",
+    "options": [
+      "Enable extended thinking so that the agent reasons for longer before finalizing each approval.",
+      "Repeat the self-check instruction three times with stronger wording.",
+      "Have a second, independent Claude instance review the approval without the first session's reasoning context.",
+      "Lower the refund threshold so that fewer approvals need checking."
+    ],
+    "correct": [2],
+    "explanation": "A model that just made a decision tends to defend it. An independent instance without that reasoning looks at the case fresh and is more likely to find the mistake.",
+    "whyWrong": {
+      "0": "Longer thinking in the same session still carries the same reasoning and bias.",
+      "1": "Stronger wording does not remove the model's tendency to agree with itself.",
+      "3": "This changes how many cases are checked. It does not make the check better."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-25", "scenario": "S1", "domain": "D5", "task": "5.2", "type": "single", "select": 1,
+    "stem": "A customer opens with: 'I want to speak to a human about my refund.' The agent starts by calling get_customer and lookup_order to see whether it can fix the problem first. Which behavior is correct?",
+    "options": [
+      "Finish the investigation, then offer a human only if the refund turns out to be complicated.",
+      "Escalate to a human immediately with a structured handoff, without investigating first.",
+      "Ask the customer to explain why they want a human before deciding.",
+      "Offer a quick resolution and escalate only if sentiment analysis shows rising frustration."
+    ],
+    "correct": [1],
+    "explanation": "When a customer clearly asks for a human, the agent should honor it right away. Investigating first overrides what the customer asked for.",
+    "whyWrong": {
+      "0": "This puts the agent's judgment ahead of an explicit request.",
+      "2": "Asking for a reason delays and annoys the customer.",
+      "3": "Sentiment is an unreliable signal, and the customer has already stated what they want."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-26", "scenario": "S1", "domain": "D5", "task": "5.2", "type": "single", "select": 1,
+    "stem": "A customer says, 'My name is Maria Garcia, I need to return my blender.' get_customer returns three Maria Garcia records. The agent picks the record with the most recent order, and two returns were credited to the wrong accounts last month. What should the agent do?",
+    "options": [
+      "Choose the record whose order history contains a blender.",
+      "Escalate every case that returns multiple matches to a human.",
+      "Select the record with the highest account activity as the most likely match.",
+      "Ask the customer for an additional identifier, such as their email or an order number, to confirm which record is theirs."
+    ],
+    "correct": [3],
+    "explanation": "With several matches, any guess can hit the wrong person. Asking for one more identifier settles it. This is cheap and the agent can still resolve the case.",
+    "whyWrong": {
+      "0": "This is still a guess. Several customers could have bought a blender.",
+      "1": "A simple clarifying question usually resolves it, so escalation is not needed.",
+      "2": "Activity level is another guess and is the kind of error already happening."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-27", "scenario": "S1", "domain": "D5", "task": "5.2", "type": "multi", "select": 2,
+    "stem": "Which two situations should the agent escalate rather than resolve autonomously? (Select two.)",
+    "options": [
+      "A customer is frustrated by a delayed shipment, and a standard replacement is available under policy.",
+      "A customer requests a refund for a damaged item and attaches photo evidence that matches the policy.",
+      "A customer asks to match a competitor's lower price, and the policy covers only adjustments on your own site.",
+      "A customer's message uses angry language, but the issue is a standard return within the window.",
+      "After three attempts, the tools keep failing and the agent cannot make meaningful progress on the request."
+    ],
+    "correct": [2, 4],
+    "explanation": "Escalate when policy is silent on the request and when the agent cannot make progress. Tone alone does not make a case hard. A clear policy fit can be resolved.",
+    "whyWrong": {
+      "0": "The agent can resolve this. Acknowledge the frustration and offer the replacement.",
+      "1": "This is a standard case that the policy covers.",
+      "3": "Angry language is not a sign of complexity. A standard return can be handled."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-28", "scenario": "S1", "domain": "D5", "task": "5.4", "type": "multi", "select": 2,
+    "stem": "In a two-hour session an agent works through 12 order issues for one business customer. Late in the session it says 'typical return timelines are...' instead of citing specific order numbers it found earlier, and some answers contradict earlier ones. Which two changes best address this? (Select two.)",
+    "options": [
+      "Increase the maximum output tokens per response so it can include more detail.",
+      "Have the agent keep a scratchpad file of key findings per order and consult it for later questions.",
+      "Add a system prompt line telling the agent to always cite specific order numbers.",
+      "Delegate verbose per-order investigations to subagents that return short summaries to the main agent.",
+      "Restart the session every ten minutes with no state carried over."
+    ],
+    "correct": [1, 3],
+    "explanation": "The context has filled with detail, so earlier specifics are fading. A scratchpad keeps the facts outside the context. Subagents keep long output away from the main conversation.",
+    "whyWrong": {
+      "0": "Longer answers do nothing for facts that have faded from the context.",
+      "2": "The agent is not choosing to be vague. It has lost the specifics.",
+      "4": "Restarting without saved state throws away all findings."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-29", "scenario": "S1", "domain": "D5", "task": "5.4", "type": "single", "select": 1,
+    "stem": "A coordinator runs a long nightly investigation of 300 disputed charges using several subagents. When the process crashes at charge 210, everything restarts from charge 1. What is the best recovery design?",
+    "options": [
+      "Each agent exports its state to a known location, and on resume the coordinator loads a manifest and injects the state into the agents' prompts.",
+      "Keep all progress only in the coordinator's conversation history so that it can pick up where it stopped.",
+      "Run the charges in batches of ten and discard any batch interrupted by a crash.",
+      "Resume the last session from its stored transcript and trust the earlier tool results as current."
+    ],
+    "correct": [0],
+    "explanation": "Saved state in a known place survives a crash. A manifest tells the coordinator what is done and what remains, so it can restart from charge 210.",
+    "whyWrong": {
+      "1": "A crash loses the conversation, so progress held only there is gone.",
+      "2": "This still redoes up to nine charges and does not keep partial findings.",
+      "3": "Tool results from before the crash may be stale. A fresh start with a summary is safer."
+    },
+    "source": "original"
+  },
+  {
+    "id": "s1b-30", "scenario": "S1", "domain": "D5", "task": "5.6", "type": "single", "select": 1,
+    "stem": "The orders subagent returns 'in transit' from the warehouse feed, dated March 4. The tracking subagent returns 'delivered' from the carrier, dated March 6. The synthesis step reports 'conflicting delivery information,' and the agent tells the customer it cannot verify the status. What is the best improvement?",
+    "options": [
+      "Have the coordinator treat the carrier value as authoritative and drop the warehouse value.",
+      "Re-run both subagents until they return identical statuses.",
+      "Require each subagent to include the collection date with every status in its structured output, so differences over time are read correctly.",
+      "Tell the synthesis step to report the first value it receives and ignore later ones."
+    ],
+    "correct": [2],
+    "explanation": "These two values may both be true, just at different times. Dates in the structured output show that the status changed rather than conflicted.",
+    "whyWrong": {
+      "0": "Dropping one source loses information and would be wrong if sources really did conflict.",
+      "1": "Reruns cannot make an older reading match a newer one.",
+      "3": "Picking by arrival order is arbitrary and may keep the outdated value."
+    },
+    "source": "original"
+  }
+]
