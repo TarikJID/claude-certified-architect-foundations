@@ -1,0 +1,29 @@
+# Evaluation — practice bank s6-a — round 2
+
+- Output evaluated: /home/user/claude-certified-architect-foundations/practice-app/questions/s6-a.json
+- Checklist: /home/user/claude-certified-architect-foundations/runs/claude-certified-architect-foundations/dispatch/practice-bank-eval-checklist.md (items 1-7; item 7 not applicable, all 30 items are "source": "original"), plus the brief and Amendment 1
+- Source of truth used: exam-guide-v1.1.txt (Task Statement 5.3 and 5.5 bullets re-read for this round; round-1 reading of the other statements relied on and spot-rechecked against item text). Orchestrator's mechanical checks (schema, quotas, Amendment 1 length limits both directions) taken as given. Round-1 verdict read.
+- Repeat round: yes
+- Verdict: PASS
+
+## Checklist results
+
+| # | Checklist item | Result | Evidence or issue |
+|---|----------------|--------|-------------------|
+| 1 | Every answer key correct; multi items have exactly `select` defensible options | PASS | New s6a-27 (multi, select 2) key [2,4]: coverage annotations marking Germany as a gap from an unavailable source (guide 5.3 skill: "coverage annotations ... gaps due to unavailable sources") and the subagent returning what it attempted, partial results and alternatives (5.3 skill: "failure type, what was attempted, partial results, and potential alternatives"). Distractors are clearly wrong: wait indefinitely (blocks everything, an anti-pattern), silent omission (suppresses the failure), fabricated estimates shown as measured. Exactly two defensible. Items with rewritten options re-judged one by one (01-30): each still has a single best answer; multi items 09 [1,3], 17 [0,2], 22 [0,3] unchanged and still have exactly two defensible. s6a-20 arithmetic (4+24=28 meets 30; 32, 36, 48 do not) matches the 4.5 skill. Borderline, not a defect: s6a-07 option 2 (hold back enrichment tools until a separate service confirms the metadata step) is a vague gate, but it is the extra-infrastructure alternative to the proportionate forced tool_choice key, and its whyWrong says so. |
+| 2 | Facts faithful to sources; no invented features | PASS | No new feature claims in the rewritten options. Distractors that state facts state them correctly or are plainly wrong (e.g. s6a-02 option 1: "Task" in allowedTools spawns subagents, whyWrong says exactly that; s6a-18 option 3: tool_choice controls whether a tool is called, not value formatting; s6a-22 option 2: batch has no latency guarantee, up to 24 hours). s6a-27 uses only guide 5.3 concepts. No distractor became a true statement that makes it defensible. |
+| 3 | Each item fits S6 and its tagged task statement/domain | PASS | s6a-27 tagged D5/5.3: content is subagent error propagation and coverage annotations, which is 5.3; the ledger-subagent setting is a plausible extraction-pipeline coordinator. Quotas hold (D1 3, D2 7, D4 12, D5 8). Weaker S6 fit of 02, 08, 10, 24 as noted in round 1, still not treated as defects. |
+| 4 | Difficulty matches §9: concrete situation, one decision, plausible options of similar length, no giveaway by length or repeated stem words, no trick wording | PASS | Round-1 length defect resolved: orchestrator's validator passes both directions, and reading the file, correct options are no longer systematically the longest (e.g. s6a-11, 28, 29, 30 now have distractors of comparable length and concrete detail; s6a-20 options are uniform). Distractors remain plausible misconceptions. s6a-27 stem ends with "(Select two.)" and has five options. Minor, unchanged from round 1 and not a clear giveaway: s6a-07 key repeats extract_metadata/tool_choice from the stem. |
+| 5 | Explanation and whyWrong plain, short, correct, agree with the key | PASS | Every item has a whyWrong entry for each incorrect option index, and each matches the option now at that index (checked all 28 items with rewritten options, including 13 option 0 "Being more conservative is a vague instruction..." and 15 option 2 "catches some fakes later but leaves the cause in place and adds an integration dependency", both consistent with their options). s6a-27 whyWrong 0/1/3 match options 0/1/3; explanation agrees with key [2,4]. Plain two-to-three sentence texts. |
+| 6 | No two items test the same idea in the same situation | PASS | Round-1 defect (s6a-26 vs s6a-27) resolved. s6a-26: OCR timeout returns an empty success; fix is a structured error distinct from a valid empty result. s6a-27: four regional ledger subagents merged into a monthly report; one unreachable after local retries; tested ideas are coverage annotations and propagating attempted/partial/alternatives. The empty-list-as-success and "extraction unavailable" distractors are gone from 27. Slight conceptual echo only: 27 option 4 (report what was attempted, partial results) overlaps with the 26 key's content, but the situation and the primary tested idea (coverage gaps in synthesis) differ, so I do not treat it as the same idea in the same situation. Other pairs (08/09, 06/07, 11/12/13, 28/29/30, 19/21/22) unchanged and distinct. |
+| 7 | Items with "source": "exam-guide": verbatim | PASS (n/a) | None in s6-a; all 30 are "original" (guide samples belong to other scenarios' -a files). |
+
+## Persisting issues
+
+None. Round-1 issues: (1) correct-option length giveaway, now resolved; (2) s6a-26/s6a-27 duplicate, now resolved. Neither persists.
+
+## Not checked
+
+- domain-map.md and research/*.md were not opened again; every fact checked is stated in the guide's own knowledge/skill bullets.
+- The exact per-option diff against the round-1 commit was not available to me (not a git repo from my environment); I re-judged all items in the current file rather than only the diff, relying on the orchestrator's statement of which items changed.
+- Duplication against other bank files (s6-b etc.) is out of scope.
