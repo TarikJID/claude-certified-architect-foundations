@@ -52,19 +52,19 @@
     "task": "3.1",
     "type": "single",
     "select": 1,
-    "stem": "A developer's interactive Claude Code review of a branch flags code that the CI review accepts. You suspect the two environments are loading different CLAUDE.md files. What's the most direct way to see which memory files the developer's session actually loaded?",
+    "stem": "A developer's interactive Claude Code review of a branch flags code that the CI review accepts. You suspect the two environments use different CLAUDE.md files. What's the most direct way to check which memory files are in use for the developer's session and where they live?",
     "options": [
       "Run /compact in the developer's session and read the summary of which instructions were loaded.",
-      "Run claude -p in the CI job and ask it to recite its full system prompt back to you.",
+      "Run claude -p in the CI job and ask it to recite its full system prompt back to you in the reply.",
       "Compare the git history of every CLAUDE.md file in the repository, including nested ones.",
-      "Run the /memory command in the developer's session to list the memory files it loaded."
+      "Run /memory in the developer's session to see which memory files are in use and where they live."
     ],
     "correct": [3],
-    "explanation": "The /memory command shows which memory files are loaded in the current session. That lets you compare it against what you expect CI to load.",
+    "explanation": "The /memory command lists the memory files in use and where they live, so you can compare them with what CI would use. In current Claude Code, /context shows exactly which memory files loaded.",
     "whyWrong": {
-      "0": "/compact shrinks the conversation to save context. It does not list loaded files.",
-      "1": "The model's recital of its prompt is not a reliable record of which files were loaded.",
-      "2": "Git history shows what changed in the files. It does not show which files this session loaded, including user-level ones."
+      "0": "/compact shrinks the conversation to save context. It does not list memory files.",
+      "1": "The model's recital of its prompt is not a reliable record of which memory files are in use.",
+      "2": "Git history shows what changed in the files. It does not show which files this session uses, including user-level ones."
     },
     "source": "original"
   },
@@ -593,7 +593,7 @@
       "The subagent descriptions are too long and confuse selection, so shorten them to one line each."
     ],
     "correct": [2],
-    "explanation": "A subagent starts with only what its prompt gives it. With no diff in the prompt, it has nothing to review and answers generally.",
+    "explanation": "A subagent does not inherit the coordinator's conversation. It starts with its own system prompt, the project CLAUDE.md, and whatever the coordinator puts in its prompt. With no diff in that prompt, it has nothing to review and answers generally.",
     "whyWrong": {
       "0": "If Task were missing, no subagents would be spawned at all. These ran and answered.",
       "1": "Subagents do not share memory between invocations.",

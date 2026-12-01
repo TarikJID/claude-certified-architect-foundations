@@ -57,15 +57,15 @@
       "Split the file into topic-specific files in .claude/rules/, such as testing.md, api-conventions.md, and deployment.md",
       "Move each section into the ~/.claude/CLAUDE.md of the developer who owns that topic",
       "Delete the examples from the file and keep only the one-line rules to shrink it",
-      "Run /memory in the inconsistent sessions to see which memory files were actually loaded",
+      "Run /memory in the inconsistent sessions to check which memory files are in use and where they live",
       "Add a first line telling Claude to read the entire file carefully before every task"
     ],
     "correct": [0, 3],
-    "explanation": "Topic files in .claude/rules/ replace one monolithic file and reduce conflicts. The /memory command shows which memory files are loaded, so you can diagnose why behavior differs between sessions.",
+    "explanation": "Topic files in .claude/rules/ replace one monolithic file and reduce conflicts. The /memory command lists the memory files in use and where they live, so you can compare setups between sessions. In current Claude Code, /context shows exactly which memory files loaded.",
     "whyWrong": {
       "1": "User-level files are not shared through version control, so teammates would lose those rules.",
-      "2": "This cuts useful content without fixing the conflicts or the inconsistent loading.",
-      "4": "An instruction cannot fix a file that was never loaded. You need to check what is loaded first."
+      "2": "This cuts useful content without fixing the conflicts or the inconsistent behavior between machines.",
+      "4": "An instruction cannot fix a setup you have not looked at. You need to check which memory files apply first."
     },
     "source": "original"
   },
@@ -81,14 +81,14 @@
       "Delete and recreate the project CLAUDE.md, then ask both developers to restart",
       "Rewrite the naming instruction in capital letters with the word IMPORTANT",
       "Ask the second developer to start the task in plan mode so Claude explores the naming patterns first",
-      "Have both developers run /memory and compare which memory files are loaded in each session"
+      "Have both developers run /memory and compare which memory files are in use in each session"
     ],
     "correct": [3],
-    "explanation": "The /memory command lists the memory files loaded in a session. Comparing the two lists shows whether one developer is missing a file or has a conflicting user-level one.",
+    "explanation": "The /memory command lists the memory files in use and where they live. Comparing the two developers' lists points to a file that differs between them, such as a user-level one. In current Claude Code, /context shows exactly which memory files loaded.",
     "whyWrong": {
-      "0": "Recreating the file is a guess. It could hide the real cause, such as a missing or conflicting file on one machine.",
-      "1": "Emphasis does not help if the instruction is not being loaded at all.",
-      "2": "Plan mode changes how work is carried out. It does not show which configuration was loaded."
+      "0": "Recreating the file is a guess. It could hide the real cause, such as a differing or conflicting file on one machine.",
+      "1": "Emphasis does not help if the instruction is not reaching the session at all.",
+      "2": "Plan mode changes how work is carried out. It does not show which memory files are in use."
     },
     "source": "original"
   },

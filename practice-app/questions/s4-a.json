@@ -64,9 +64,9 @@
       "Keep the conventions only in the coordinator's system prompt and tell the subagent to ask the coordinator when it needs them."
     ],
     "correct": [0, 3],
-    "explanation": "Several Task calls in one response run in parallel. Subagents start with an empty context, so everything they need must be written into their prompt.",
+    "explanation": "Several Task calls in one response run in parallel. A subagent starts fresh and does not get the coordinator's conversation history. So everything it needs from earlier work must be written into its prompt.",
     "whyWrong": {
-      "1": "Subagents do not inherit the coordinator's history. They only know what is in their prompt.",
+      "1": "Subagents do not inherit the coordinator's history. Earlier findings reach them only if you put them in the prompt.",
       "2": "Subagents do not share memory between invocations, and separate turns would only make it slower.",
       "4": "The subagent has no way to see the coordinator's system prompt and is not set up to ask follow-up questions. The context must be passed up front."
     },
@@ -385,13 +385,13 @@
     "id": "s4a-22", "scenario": "S4", "domain": "D3", "task": "3.1", "type": "single", "select": 1,
     "stem": "Two developers on the same repository report that the agent follows the team's testing standards in some sessions but not in others. Both believe the standards are in CLAUDE.md files. What's the best first diagnostic step?",
     "options": [
-      "Run the /memory command in each session to see which memory files are loaded.",
+      "Run /memory in each session to check which memory files are in use and where they live.",
       "Delete every CLAUDE.md file and recreate a single one at the repository root.",
       "Add the standards to the system prompt of every API call that the tooling makes.",
-      "Convert the standards into a skill in .claude/skills/ and ask developers to invoke it."
+      "Convert the standards into a skill in .claude/skills/ and ask every developer to invoke it."
     ],
     "correct": [0],
-    "explanation": "Inconsistent behavior often means different memory files are loaded in different sessions. /memory shows exactly which ones are active, so you can find the difference.",
+    "explanation": "Inconsistent behavior often means the two developers have different memory files in use. /memory lists the memory files and where they live, so you can compare the two setups. In current Claude Code, /context shows exactly which memory files loaded.",
     "whyWrong": {
       "1": "This destroys information before you know what is wrong.",
       "2": "Claude Code sessions are not driven by your own API prompts, and it skips finding the cause.",
@@ -442,7 +442,7 @@
     "options": [
       "Use the glob k8s/* in the paths frontmatter, so every file under the k8s directory is covered.",
       "Use the glob **/*.yaml in the paths frontmatter, so every YAML manifest is covered wherever it sits.",
-      "Use the glob *.yaml in the paths frontmatter, so every YAML file with a manifest name is covered.",
+      "Use the glob *.yaml in the paths frontmatter, so the YAML manifests are covered with a short, simple pattern.",
       "Use the glob k8s/**/*.yaml in the paths frontmatter, so YAML files at any depth under k8s/ match."
     ],
     "correct": [3],
@@ -450,7 +450,7 @@
     "whyWrong": {
       "0": "k8s/* normally matches only the direct children of k8s/, so manifests in base/ and overlays/prod/ would be missed.",
       "1": "This also matches the CI workflow and app config YAML files, which must not get these conventions.",
-      "2": "A pattern with no directory part normally matches only files at the repo root, so it misses the k8s/ manifests."
+      "2": "This pattern does match the k8s/ manifests, but it matches YAML files anywhere in the repo. That includes the CI workflow and app config YAML files, which must be left out."
     },
     "source": "original"
   },
