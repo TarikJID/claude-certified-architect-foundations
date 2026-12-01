@@ -187,7 +187,7 @@ function generate(){
   for(const s of rnd(scen.slice())){
    const pool=pools[s];if(!pool.length)continue;
    let best=-1,bestScore=Infinity;
-   pool.forEach((q,i)=>{const sc=(seen[q.id]||0)*100-((TARGET[q.domain]||0)-got[q.domain])*3+Math.random();if(sc<bestScore){bestScore=sc;best=i}});
+   pool.forEach((q,i)=>{const deficit=(TARGET[q.domain]||0)-got[q.domain];const sc=(seen[q.id]||0)*12-deficit*4+(deficit<=0?8:0)+Math.random()*2;if(sc<bestScore){bestScore=sc;best=i}});
    const q=pool.splice(best,1)[0];picked[s].push(q);got[q.domain]=(got[q.domain]||0)+1;
   }
  }
