@@ -428,7 +428,8 @@ async function boot(){
  let rows;
  try{rows=await retry(()=>S.store.all(),4,'Saved exams')}
  catch(e){return bootError('Your saved exams could not be loaded yet',((e&&e.message)||'The storage service did not answer')+'. This is usually temporary.')}
- S.docs={};rows.forEach(r=>{if(r.data&&r.data.kind!=='report')S.docs[r.id]=r.data});
+ /* stored snapshots are frozen: keep mutable copies, since runs are updated in place as you answer */
+ S.docs={};rows.forEach(r=>{if(r.data&&r.data.kind!=='report')S.docs[r.id]=JSON.parse(JSON.stringify(r.data))});
  try{(await S.store.reports()).forEach(r=>S.reported.add(r.qid))}catch(e){}
  S.err='';
  try{render()}catch(e){bootError('Something went wrong showing this page',(e&&e.message)||'Render error')}
