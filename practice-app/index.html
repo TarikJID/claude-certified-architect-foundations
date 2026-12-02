@@ -403,16 +403,38 @@ function reviewItem(run,it,i,q){
 document.addEventListener('visibilitychange',()=>{const run=S.docs[S.runId];if(S.view!=='exam'||!run)return;if(document.hidden){saveRun(run);S.t0=0}else S.t0=Date.now()});
 setInterval(()=>{const el=document.getElementById('clock');const run=S.docs[S.runId];if(!el||!run||S.view!=='exam')return;const r=LIMIT_MIN*60000-(run.elapsedMs||0)-(Date.now()-S.t0);el.textContent=r>0?Math.ceil(r/60000)+' min left':'Time is up · keep going'},15000);
 
-(async()=>{
+/* boot: retry each network step a few times; never drop into an empty home while saved runs are unreachable */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function retry(fn,tries,label){
+ let last;
+ for(let i=0;i<tries;i++){
+  try{const v=await Promise.race([fn(),sleep(15000).then(()=>{throw new Error(label+' timed out')})]);return v}
+  catch(e){last=e;if(i<tries-1)await sleep(1000*(i+1)+Math.random()*500)}
+ }
+ throw last;
+}
+function bootError(title,detail){
+ app.innerHTML=`<div class="center"><div style="max-width:30em"><h2>${esc(title)}</h2><p class="muted" style="margin-top:8px">${esc(detail)}</p><p class="note" style="margin-top:8px">Your saved exams stay on the server; nothing is lost by retrying.</p><button class="btn primary" id="retryboot" style="margin-top:16px">Try again</button></div></div>`;
+ app.querySelector('#retryboot').onclick=()=>{app.innerHTML='<div class="center"><p class="muted">Loading…</p></div>';boot()};
+}
+async function boot(){
  try{
-  const [res,store]=await Promise.all([fetch('questions.json'),initStore()]);
-  if(!res.ok)throw new Error('questions.json '+res.status);
-  S.qs=await res.json();S.qs.forEach(q=>S.by[q.id]=q);S.store=store;
-  let rows=[];try{rows=await store.all()}catch(e){S.err='Saved runs could not be loaded yet. New answers will still be saved.'}
-  rows.forEach(r=>{if(r.data.kind!=='report')S.docs[r.id]=r.data});
-  try{(await store.reports()).forEach(r=>S.reported.add(r.qid))}catch(e){}
-  render();
- }catch(e){app.innerHTML=`<div class="center"><div><h2>The question bank did not load</h2><p class="muted" style="margin-top:8px">${esc(e.message)}. Reload the page to try again.</p></div></div>`}
+  if(!S.qs.length){
+   const qs=await retry(async()=>{const res=await fetch('questions.json',{cache:'no-cache'});if(!res.ok)throw new Error('questions.json '+res.status);return res.json()},3,'Question bank');
+   S.qs=qs;S.by={};S.qs.forEach(q=>S.by[q.id]=q);
+  }
+  if(!S.store)S.store=await initStore();
+ }catch(e){return bootError('The question bank did not load',(e&&e.message)||'Network error')}
+ let rows;
+ try{rows=await retry(()=>S.store.all(),4,'Saved exams')}
+ catch(e){return bootError('Your saved exams could not be loaded yet',((e&&e.message)||'The storage service did not answer')+'. This is usually temporary.')}
+ S.docs={};rows.forEach(r=>{if(r.data&&r.data.kind!=='report')S.docs[r.id]=r.data});
+ try{(await S.store.reports()).forEach(r=>S.reported.add(r.qid))}catch(e){}
+ S.err='';
+ try{render()}catch(e){bootError('Something went wrong showing this page',(e&&e.message)||'Render error')}
+}
+(async()=>{
+ await boot();
 })();
 }
 </script>
